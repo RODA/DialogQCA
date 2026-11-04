@@ -240,7 +240,6 @@ export const extendCustomJSApi = async function(
             return getXYPlotToolbarLabels(runtimeApi, localeMarker);
         },
         setVisible: dialogUi.setVisible,
-        setLabelWeight: dialogUi.setLabelWeight,
         getDatasetVariables: dataAccess.getDatasetVariables,
         getVariableValues: dataAccess.getVariableValues,
         listDatasetColumns: dataAccess.listDatasetColumns,

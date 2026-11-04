@@ -65,7 +65,6 @@ interface XYPlotDialogOptions {
     api: DialogQcaRuntimeApi;
     getDialogKey: (prefix: string, payload: unknown) => string;
     setVisible: (elementName: string, visible: boolean) => void;
-    setLabelWeight: (elementName: string, weight?: string) => void;
     getDatasetVariables: (
         dataset: string
     ) => Promise<Record<string, unknown>[] | null>;
@@ -775,8 +774,6 @@ export const createXYPlotDialogRuntime = function(options: XYPlotDialogOptions) 
         options.api.setValue?.(config.yAxisLabel, state.selectedY.toUpperCase());
         options.setVisible(config.xAxisLabel, !!state.selectedX);
         options.setVisible(config.yAxisLabel, !!state.selectedY);
-        options.setLabelWeight(config.xAxisLabel);
-        options.setLabelWeight(config.yAxisLabel);
         config.measureValues.forEach((name) => {
             options.setVisible(name, false);
         });
@@ -816,7 +813,6 @@ export const createXYPlotDialogRuntime = function(options: XYPlotDialogOptions) 
                 config.measureLabels.forEach((name, labelIndex) => {
                     options.api.setValue?.(name, labels[labelIndex] || "");
                     options.setVisible(name, true);
-                    options.setLabelWeight(name);
                 });
             } else {
                 config.measureLabels.forEach((name) => {

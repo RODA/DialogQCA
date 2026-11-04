@@ -50,32 +50,6 @@ export const createDialogUi = function(
         }
     };
 
-    const setLabelWeight = function(
-        elementName: string,
-        weight = "700"
-    ): void {
-        try {
-            const node = api.getElementNode?.(elementName);
-            const element = node as unknown as {
-                element?: {
-                    txt?: {
-                        node?: unknown;
-                    };
-                };
-                relayout?: () => void;
-            };
-            const textNode = element?.element?.txt?.node;
-
-            if (textNode instanceof HTMLElement || textNode instanceof SVGElement) {
-                textNode.style.fontWeight = String(weight);
-            }
-
-            element?.relayout?.();
-        } catch {
-            // A label can disappear while an asynchronous preview is resolving.
-        }
-    };
-
     const getDialogKey = function(prefix: string, payload: unknown): string {
         const source = asPayloadRecord(payload);
 
@@ -88,7 +62,6 @@ export const createDialogUi = function(
         getDialogKey,
         setChecked,
         setEnabled,
-        setLabelWeight,
         setVisible
     };
 };
