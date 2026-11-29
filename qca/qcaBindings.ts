@@ -117,7 +117,7 @@ const readRuntimeMethodValue = function(result: RuntimeExtensionMethodResult): u
 export const createQcaRuntimeBindings = function(executor: QcaRuntimeExecutor): QcaRuntimeBindings {
     return {
         listTruthTables: async function(): Promise<Record<string, unknown>[]> {
-            const result = parseRuntimePayload(await executor.execute("workspace.truth_tables", {}));
+            const result = parseRuntimePayload(await executor.execute("workspace.qca_truth_tables", {}));
 
             return asArray(result).map((entry) => {
                 return asObject(entry);

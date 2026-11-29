@@ -4,16 +4,17 @@ let selected_outcome = '';
 let selected_conditions = [];
 let result_name = '';
 let assign_label_text = '';
-let truth_tables = [];
-let data_options = {
+let selectionRequest = 0;
+const default_data_options = {
   incl1: '1',
   incl0: '',
-  priCut: '',
+  priCut: '0',
   nCut: '1',
   negOut: false,
   showCases: false,
   useLetters: false
 };
+let data_options = default_data_options;
 
 const contradictionChoiceLabel = (() => {
   const assignText = String(getValue(assign_label) || 'Assign').trim().replace(/:$/, '');
@@ -30,9 +31,11 @@ const toVisibleIncludeValues = (values) => ['?', contradictionChoiceLabel].filte
 });
 
 const getIncludeValues = () => {
-  const selected = getSelected(choice1);
+  const values = getSelected(choice1);
+  if (!Array.isArray(values)) return [];
+  // Choice selections can carry a sort direction even for these unordered labels.
+  const selected = values.map((value) => value.replace(/:(asc|desc)$/i, ''));
   return ['?', 'C'].filter((item) => {
-    if (!Array.isArray(selected)) return false;
     if (item === '?') return selected.includes('?');
     return selected.includes('C') || selected.includes(contradictionChoiceLabel);
   });
@@ -54,15 +57,24 @@ const normalizeConditionList = (value) => {
   return text ? text.split(',').map((item) => item.trim()).filter(Boolean) : [];
 };
 
-const syncTruthTableSelections = () => {
-  if (source_mode !== 'tt') return;
-  const entry = Array.isArray(truth_tables) ? truth_tables.find((item) => String(item?.name || '').trim() === selected_source) : null;
-  const outcome = String(entry?.options?.outcome || '').trim();
-  const conditions = normalizeConditionList(entry?.options?.conditions);
+const displayOptions = (options) => {
+  setValue(incl_1, options.incl1 ?? '');
+  setValue(incl_0, options.incl0 ?? '');
+  setValue(pri_cut, options.priCut ?? '');
+  setValue(n_cut, options.nCut ?? '');
+  setValue(neg_out, options.negOut === true);
+  setValue(show_cases, options.showCases === true);
+  setValue(checkbox1, options.useLetters === true);
+};
+
+const syncTruthTableSelections = (options) => {
+  const outcome = String(options.outcome || '').trim();
+  const conditions = normalizeConditionList(options.conditions);
+  displayOptions(options);
   selected_outcome = outcome;
   selected_conditions = conditions;
-  setValue(c_outcome, outcome ? [outcome] : []);
-  setSelected(c_outcome, outcome ? [outcome] : []);
+  setValue(c_outcome, selected_outcome ? [selected_outcome] : []);
+  setSelected(c_outcome, selected_outcome ? [selected_outcome] : []);
   setValue(c_conditions, conditions);
   setSelected(c_conditions, conditions);
 };
@@ -104,11 +116,12 @@ const datasetArguments = () => {
     mandatory.push('conditions = "' + selected_conditions.join(', ') + '"');
   }
 
+  if (isChecked(show_cases)) optional.push('show.cases = TRUE');
   if (isChecked(checkbox1)) optional.push('use.letters = TRUE');
 
   const incl_1_value = String(getValue(incl_1) || '').trim() || '1';
   const incl_0_value = String(getValue(incl_0) || '').trim();
-  if (incl_1_value !== '1') {
+  if (incl_1_value !== '1' || incl_0_value) {
     optional.push(incl_0_value
       ? 'incl.cut = "' + incl_1_value + ', ' + incl_0_value + '"'
       : 'incl.cut = ' + incl_1_value);
@@ -123,6 +136,8 @@ const datasetArguments = () => {
   return { mandatory, optional };
 };
 
+const usesSolutionDepth = (has_remainders) => has_remainders && Number(getValue(input2)) > 0;
+
 const buildCommand = () => {
   const source_name = selected_source || (source_mode === 'tt' ? '<tt>' : '<dataset>');
   const from_dataset = datasetArguments();
@@ -131,10 +146,11 @@ const buildCommand = () => {
   const optional = from_dataset.optional.slice();
 
   const include_values = getIncludeValues();
+  const has_remainders = include_values.includes('?');
   if (include_values.length) optional.push('include = "' + include_values.join(', ') + '"');
 
   const directional_expectations = String(getValue(input4) || '').trim();
-  if (directional_expectations && include_values.includes('?')) {
+  if (directional_expectations && has_remainders) {
     optional.push('dir.exp = "' + directional_expectations + '"');
   }
 
@@ -145,8 +161,8 @@ const buildCommand = () => {
   const pi_cons = String(getValue(input3) || '').trim() || '0';
   if (pi_cons !== '0') optional.push('pi.cons = ' + pi_cons);
 
-  const pi_depth_value = Math.max(0, (Number(getValue(pi_depth)) || 1) - 1);
-  if (pi_depth_value > 0) optional.push('pi.depth = ' + pi_depth_value);
+  const pi_depth_value = Number(getValue(pi_depth));
+  if (has_remainders && pi_depth_value > 0) optional.push('pi.depth = ' + pi_depth_value);
 
   const sol_cons = String(getValue(input2) || '').trim() || '0';
   if (sol_cons !== '0') optional.push('sol.cons = ' + sol_cons);
@@ -154,8 +170,8 @@ const buildCommand = () => {
   const sol_cov = String(getValue(input1) || '').trim() || '1';
   if (sol_cov !== '1') optional.push('sol.cov = ' + sol_cov);
 
-  const sol_depth_value = Math.max(0, (Number(getValue(sol_depth)) || 1) - 1);
-  if (sol_depth_value > 0) optional.push('sol.depth = ' + sol_depth_value);
+  const sol_depth_value = Number(getValue(sol_depth));
+  if (usesSolutionDepth(has_remainders) && sol_depth_value > 0) optional.push('sol.depth = ' + sol_depth_value);
 
   const command = call('minimize', [
     source_name,
@@ -197,17 +213,13 @@ const refresh = () => {
     disable(n_cut);
     disable(neg_out);
     disable(checkbox1);
-    uncheck(show_cases);
     disable(show_cases);
   }
 
-  if (getIncludeValues().includes('?')) {
-    show(label31);
-    show(input4);
-  } else {
-    hide(label31);
-    hide(input4);
-  }
+  const has_remainders = getIncludeValues().includes('?');
+  enable(input4, has_remainders);
+  enable(pi_depth, has_remainders);
+  enable(sol_depth, usesSolutionDepth(has_remainders));
 
   updateSyntax(buildCommand());
 };
@@ -217,43 +229,25 @@ callExternal('rememberVariableSelections', {
   source: c_datasets,
   dependents: [c_outcome, c_conditions]
 });
-const dataObjectBinding = bindObjects({
-  dialog: 'qca.minimize',
-  datasets: c_datasets,
-  variables: [c_outcome, c_conditions],
-  autoRefresh: false
-});
 hide(object_name);
 assign_label_text = String(getValue(assign_label) || 'Assign');
 applyLocalizedIncludeChoices();
 
-const loadCurrentSource = async () => {
-  if (source_mode === 'tt') {
-    truth_tables = await callExternal('qca.listTruthTables') || [];
-    const truth_table_names = Array.isArray(truth_tables) ? truth_tables.map((item) => String(item?.name || '').trim()).filter(Boolean) : [];
-    setValue(c_datasets, truth_table_names);
-    if (truth_table_names.length === 1) setSelected(c_datasets, [truth_table_names[0]]);
-    selected_source = getSelected(c_datasets)[0] || '';
-    syncTruthTableSelections();
-    return;
-  }
-
-  dataObjectBinding.refresh();
-  const datasets = listObjects('datasets');
-  if (datasets.length === 1) {
-    const only_dataset = datasets[0];
-    setSelected(c_datasets, [only_dataset]);
-  }
-  selected_source = getSelected(c_datasets)[0] || '';
+const syncDatasetSelections = () => {
   if (selected_source) {
-    dataObjectBinding.refresh();
+    const variables = listColumns(selected_source);
+    setValue(c_outcome, variables);
+    setValue(c_conditions, variables);
+    selected_outcome = getSelected(c_outcome)[0] || '';
+    selected_conditions = getSelected(c_conditions);
   } else {
     clearContent(c_outcome, c_conditions);
+    selected_outcome = '';
+    selected_conditions = [];
   }
 };
 
 const storeDataOptions = () => {
-  if (source_mode !== 'data') return;
   data_options = {
     incl1: String(getValue(incl_1) || '').trim() || '1',
     incl0: String(getValue(incl_0) || '').trim(),
@@ -265,18 +259,9 @@ const storeDataOptions = () => {
   };
 };
 
-const applyDataOptions = () => {
-  setValue(incl_1, data_options.incl1 || '1');
-  setValue(incl_0, data_options.incl0 || '');
-  setValue(pri_cut, data_options.priCut || '0');
-  setValue(n_cut, data_options.nCut || '1');
-  setValue(neg_out, !!data_options.negOut);
-  setValue(show_cases, !!data_options.showCases);
-  setValue(checkbox1, !!data_options.useLetters);
-};
-
 source_mode = isChecked(r_truthtable) ? 'tt' : 'data';
-loadCurrentSource().then(refresh);
+const sourceBinding = bindObjects({ dialog: 'qca.minimize', datasets: c_datasets });
+refresh();
 
 onChange(radiogroup1, async () => {
   const next_mode = isChecked(r_truthtable) ? 'tt' : 'data';
@@ -292,27 +277,25 @@ onChange(radiogroup1, async () => {
   selected_conditions = [];
   clearContent(c_datasets, c_outcome, c_conditions);
 
-  if (source_mode === 'data') applyDataOptions();
-  await loadCurrentSource();
+  if (source_mode === 'data') displayOptions(data_options);
+  await sourceBinding.refresh();
   refresh();
 });
 
 onChange(c_datasets, async () => {
+  const request = ++selectionRequest;
   clearError(c_datasets);
   selected_source = getSelected(c_datasets)[0] || '';
   selected_outcome = '';
   selected_conditions = [];
 
   if (source_mode === 'data') {
-    if (selected_source) {
-      const variables = listColumns(selected_source);
-      setValue(c_outcome, variables);
-      setValue(c_conditions, variables);
-    } else {
-      clearContent(c_outcome, c_conditions);
-    }
+    syncDatasetSelections();
   } else {
-    syncTruthTableSelections();
+    const options = selected_source
+      ? await callExternal('qca.getTruthTableOptions', { name: selected_source }) : {};
+    if (request !== selectionRequest || source_mode !== 'tt') return;
+    syncTruthTableSelections(options || {});
   }
 
   refresh();
@@ -335,13 +318,13 @@ onChange(object_name, refresh);
 onChange(show_details, refresh);
 onChange(max_sol, refresh);
 onChange(row_dom, refresh);
-onChange(neg_out, () => { storeDataOptions(); refresh(); });
-onChange(show_cases, () => { storeDataOptions(); refresh(); });
-onChange(checkbox1, () => { storeDataOptions(); refresh(); });
-onChange(incl_1, () => { storeDataOptions(); refresh(); });
-onChange(incl_0, () => { storeDataOptions(); refresh(); });
-onChange(pri_cut, () => { storeDataOptions(); refresh(); });
-onChange(n_cut, () => { storeDataOptions(); refresh(); });
+onChange(neg_out, refresh);
+onChange(show_cases, refresh);
+onChange(checkbox1, refresh);
+onChange(incl_1, refresh);
+onChange(incl_0, refresh);
+onChange(pri_cut, refresh);
+onChange(n_cut, refresh);
 onChange(choice1, refresh);
 onChange(input4, refresh);
 onChange(input1, refresh);
@@ -390,13 +373,15 @@ onClick(b_run, () => {
 
 onClick(b_reset, async () => {
   resetDialog();
+  data_options = default_data_options;
+  clearContent(c_datasets, c_outcome, c_conditions);
   applyLocalizedIncludeChoices();
   source_mode = isChecked(r_truthtable) ? 'tt' : 'data';
   selected_source = '';
   selected_outcome = '';
   selected_conditions = [];
   result_name = '';
-  if (source_mode === 'data') applyDataOptions();
-  await loadCurrentSource();
+  if (source_mode === 'data') displayOptions(data_options);
+  await sourceBinding.refresh();
   refresh();
 });

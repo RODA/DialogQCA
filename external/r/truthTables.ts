@@ -6,7 +6,8 @@ import type {
 } from "./runtimeApi";
 import {
     asPayloadRecord,
-    asString
+    asString,
+    firstSelected
 } from "./runtimeApi";
 
 
@@ -88,6 +89,44 @@ export const createTruthTableAccess = function(options: TruthTableAccessOptions)
         return names;
     };
 
+    // Minimize shares its source control between datasets and truth tables.
+    // Incoherent configurations always binds that control to truth tables.
+    let boundTables: unknown[] = [];
+    const bindSource = function(control: string, truthTableRadio?: string) {
+        const api = options.api;
+        let generation = 0;
+        const refresh = async function(): Promise<void> {
+            const request = ++generation;
+            if (truthTableRadio && !api.isChecked?.(truthTableRadio)) {
+                const previous = firstSelected(api.getSelected?.(control));
+                const datasets = api.listObjects?.("datasets") || [];
+                api.setValue?.(control, datasets);
+                if (datasets.includes(previous)) api.setSelected?.(control, [previous]);
+            } else {
+                const tables = await load(true);
+                if (request !== generation) return;
+                boundTables = tables;
+                const names = normalizeTruthTableNames(tables);
+                const previous = firstSelected(api.getSelected?.(control));
+                const selection = names.includes(previous) ? [previous]
+                    : names.length === 1 ? names : [];
+                api.setValue?.(control, names);
+                api.setSelected?.(control, selection);
+            }
+            // An object can change while keeping the same name and selection.
+            api.triggerChange?.(control);
+        };
+
+        options.context.objects.events.on("workspaceDataUpdated", refresh);
+        void Promise.resolve().then(refresh);
+        return { refresh };
+    };
+
+    const getBoundOptions = function(name: string) {
+        const table = boundTables.map(asPayloadRecord).find(item => item.name === name);
+        return table?.options ?? {};
+    };
+
     const registerObjectSource = function(): void {
         options.api.registerObjectSource?.("truthtables", {
             listNames: () => {
@@ -127,6 +166,8 @@ export const createTruthTableAccess = function(options: TruthTableAccessOptions)
     };
 
     return {
+        bindSource,
+        getBoundOptions,
         listAvailableNames,
         load,
         registerObjectSource

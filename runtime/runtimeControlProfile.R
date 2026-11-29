@@ -398,6 +398,10 @@ qca_truth_table_rows <- function(object) {
 
 qca_truth_table_json <- function(item) {
     options <- item$options %||% list()
+    conditions <- as.character(options$conditions %||% character(0))
+    if (length(conditions) == 1L) {
+        conditions <- trimws(strsplit(conditions, ",", fixed = TRUE)[[1L]])
+    }
     inclusion <- as.character(options$incl.cut %||% character(0))
     inclusion_one <- if (length(inclusion) >= 1L) inclusion[[1L]] else ""
     inclusion_zero <- if (length(inclusion) >= 2L) inclusion[[2L]] else ""
@@ -406,17 +410,14 @@ qca_truth_table_json <- function(item) {
         "{\"name\":", json_str(item$name),
         ",\"options\":{",
         "\"outcome\":", json_str(as.character(options$outcome %||% "")),
-        ",\"conditions\":", json_str(paste(
-            as.character(options$conditions %||% character(0)),
-            collapse = ","
-        )),
+        ",\"conditions\":", json_strv(conditions),
         ",\"incl1\":", json_str(inclusion_one),
         ",\"incl0\":", json_str(inclusion_zero),
         ",\"priCut\":", json_str(as.character(options$pri.cut %||% "")),
         ",\"nCut\":", json_str(as.character(options$n.cut %||% "")),
-        ",\"negOut\":", json_bool(isTRUE(options$neg.out)),
-        ",\"showCases\":", json_bool(isTRUE(options$show.cases)),
-        ",\"useLetters\":", json_bool(isTRUE(options$use.letters)),
+        ",\"negOut\":", json_bool(as.logical(options$neg.out)),
+        ",\"showCases\":", json_bool(as.logical(options$show.cases)),
+        ",\"useLetters\":", json_bool(as.logical(options$use.letters)),
         "},\"id\":", json_strv(item$id),
         ",\"out\":", json_strv(item$out),
         ",\"cases\":", json_strv(item$cases),
@@ -427,12 +428,13 @@ qca_truth_table_json <- function(item) {
 
 qca_truth_tables <- function() {
     object_names <- tryCatch(
-        ls(envir = .GlobalEnv, all.names = TRUE),
+        ls(envir = .GlobalEnv),
         error = function(error) character(0)
     )
     result <- list()
 
     for (object_name in object_names) {
+        if (bindingIsActive(object_name, .GlobalEnv)) next
         object <- tryCatch(
             get(object_name, envir = .GlobalEnv, inherits = FALSE),
             error = function(error) NULL
@@ -1049,7 +1051,7 @@ qca_fiss_export_pdf <- function(params) {
 
 runtime_dispatch_product_method <- function(method, params) {
     switch(method,
-        "workspace.truth_tables" = qca_truth_tables(),
+        "workspace.qca_truth_tables" = qca_truth_tables(),
         "workspace.dataset_calibrate_thresholds" = qca_calibration_thresholds(params),
         "workspace.dataset_calibrate_preview" = qca_calibration_preview(params),
         "workspace.dataset_xyplot_preview" = qca_xyplot_preview(params),

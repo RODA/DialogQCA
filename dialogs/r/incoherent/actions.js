@@ -84,21 +84,11 @@ const refresh = () => {
   updateSyntax(buildCommand());
 };
 
-const loadTruthTables = async () => {
-  const tables = await callExternal('qca.listTruthTables') || [];
-  const names = Array.isArray(tables)
-    ? tables.map((item) => String(item?.name || '').trim()).filter(Boolean)
-    : [];
-  setValue(c_datasets, names);
-  if (names.length === 1) setSelected(c_datasets, [names[0]]);
-  selected_source = getSelected(c_datasets)[0] || '';
-  refresh();
-};
-
 enableSearch(c_datasets);
 hide(object_name);
 assign_label_text = String(getValue(assign_label) || 'Assign');
-loadTruthTables();
+const sourceBinding = bindObjects({ dialog: 'qca.incoherent', datasets: c_datasets });
+refresh();
 
 onChange(c_datasets, () => {
   clearError(c_datasets);
@@ -159,5 +149,5 @@ onClick(b_reset, async () => {
   resetDialog();
   hide(object_name);
   result_name = '';
-  await loadTruthTables();
+  await sourceBinding.refresh();
 });

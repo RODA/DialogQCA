@@ -40,6 +40,7 @@ export const registerObjectBindings = function(options: {
     api: ProfileCustomJSApi;
     runtimeApi: DialogQcaRuntimeApi;
     context: ProfileCustomJSContext;
+    bindTruthTableSource: (control: string, truthTableRadio?: string) => { refresh: () => Promise<void> };
     getDatasetVariables: (
         dataset: string
     ) => Promise<Record<string, unknown>[] | null>;
@@ -76,15 +77,19 @@ export const registerObjectBindings = function(options: {
 
     const baseBindObjects = options.api.bindObjects;
 
-    if (typeof baseBindObjects === "function") {
-        return;
-    }
-
     const activeBindings = new Set<string>();
 
     options.api.bindObjects = function(parameters) {
         const payload = asPayloadRecord(parameters);
         const datasetControl = asString(payload.datasets);
+        if (payload.dialog === "qca.minimize") {
+            return options.bindTruthTableSource(datasetControl, "r_truthtable");
+        }
+        if (payload.dialog === "qca.incoherent") {
+            return options.bindTruthTableSource(datasetControl);
+        }
+        if (baseBindObjects) return baseBindObjects(parameters);
+
         const variableControls = readVariableControls(payload.variables);
         const autoRefresh = payload.autoRefresh !== false;
         const bindingKey = [

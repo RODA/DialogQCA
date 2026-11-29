@@ -4,6 +4,7 @@ import type {
 
 
 export const QCA_EXTERNAL_CALLS = Object.freeze({
+    GET_TRUTH_TABLE_OPTIONS: "qca.getTruthTableOptions",
     LIST_TRUTH_TABLES: "qca.listTruthTables",
     GET_CALIBRATE_THRESHOLDS: "qca.getCalibrateThresholds",
     GET_CALIBRATE_PREVIEW: "qca.getCalibratePreview",

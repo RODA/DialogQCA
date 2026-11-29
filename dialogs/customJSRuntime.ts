@@ -262,6 +262,7 @@ export const extendCustomJSApi = async function(
         api,
         runtimeApi,
         context,
+        bindTruthTableSource: truthTables.bindSource,
         getDatasetVariables: dataAccess.getDatasetVariables
     });
     registerRuntimeProxyCalls({
@@ -269,6 +270,9 @@ export const extendCustomJSApi = async function(
         invoke
     });
 
+    register(QCA_EXTERNAL_CALLS.GET_TRUTH_TABLE_OPTIONS, (parameters) => {
+        return truthTables.getBoundOptions(asString(asPayloadRecord(parameters).name));
+    });
     register(QCA_EXTERNAL_CALLS.LIST_TRUTH_TABLES, async () => {
         return await truthTables.load(true);
     });
