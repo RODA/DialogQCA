@@ -92,20 +92,26 @@ qca_calibration_thresholds <- function(params) {
     values <- column$values[is.finite(column$values) & !is.na(column$values)]
 
     if (!length(values)) {
-        return(list(
-            ok = TRUE,
-            result = list(isNumeric = FALSE, thresholds = numeric(0)),
-            result_json = "{\"isNumeric\": false, \"thresholds\": []}"
-        ))
+        return(qca_error("No numeric values are available for finding thresholds."))
     }
 
-    count <- suppressWarnings(as.integer(params$nth %||% params$count %||% 1L))
+    # The transport supplies absent numeric fields as NA, including legacy nth.
+    count <- params$count
+    if (is.null(count) || !length(count) || (length(count) == 1L && is.na(count))) {
+        count <- params$nth
+    }
+    if (is.null(count) || !length(count) || (length(count) == 1L && is.na(count))) {
+        count <- 1L
+    }
+    count <- suppressWarnings(as.numeric(count))
 
-    if (!is.finite(count) || is.na(count) || count < 1L) count <- 1L
-    if (count > 6L) count <- 6L
+    if (length(count) != 1L || !is.finite(count) ||
+        count != trunc(count) || count < 1L || count > 6L) {
+        return(qca_error("Choose a whole number of thresholds from 1 to 6."))
+    }
 
     thresholds <- tryCatch(
-        QCA::findTh(values, n = count),
+        QCA::findTh(values, n = as.integer(count)),
         error = function(error) error
     )
 
@@ -113,39 +119,9 @@ qca_calibration_thresholds <- function(params) {
         return(qca_error(conditionMessage(thresholds)))
     }
 
-    thresholds <- suppressWarnings(as.numeric(as.character(thresholds)))
-    thresholds <- thresholds[is.finite(thresholds) & !is.na(thresholds)]
-
-    if (length(thresholds) < count) {
-        probabilities <- seq_len(count) / (count + 1)
-        fallback <- tryCatch(
-            stats::quantile(
-                values,
-                probs = probabilities,
-                na.rm = TRUE,
-                names = FALSE,
-                type = 7
-            ),
-            error = function(error) numeric(0)
-        )
-        fallback <- suppressWarnings(as.numeric(fallback))
-        fallback <- fallback[is.finite(fallback) & !is.na(fallback)]
-        thresholds <- sort(c(thresholds, fallback))
-    }
-
-    if (length(thresholds) > count) {
-        thresholds <- thresholds[seq_len(count)]
-    }
-
-    if (length(thresholds) < count && length(thresholds)) {
-        thresholds <- c(
-            thresholds,
-            rep(thresholds[[length(thresholds)]], count - length(thresholds))
-        )
-    }
-
-    if (!length(thresholds)) {
-        thresholds <- rep(stats::median(values, na.rm = TRUE), count)
+    thresholds <- suppressWarnings(as.numeric(thresholds))
+    if (length(thresholds) != count || any(!is.finite(thresholds))) {
+        return(qca_error("findTh() did not return the requested number of finite thresholds."))
     }
 
     result <- list(isNumeric = TRUE, thresholds = thresholds)

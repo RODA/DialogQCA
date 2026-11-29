@@ -94,6 +94,7 @@ interface CalibrateDialogState {
     variableValuesRequestKey: string;
     fuzzyPreviewValues: number[];
     suppressThresholdChange: boolean;
+    thresholdRequestId: number;
     lastVisibleThresholdCount: number;
     jitterEnabled: boolean;
     jitterOffsets: number[];
@@ -132,6 +133,7 @@ const createInitialState = function(): CalibrateDialogState {
         variableValuesRequestKey: "",
         fuzzyPreviewValues: [],
         suppressThresholdChange: false,
+        thresholdRequestId: 0,
         lastVisibleThresholdCount: 3,
         jitterEnabled: false,
         jitterOffsets: []
@@ -300,46 +302,6 @@ export const createCalibrateDialogRuntime = function(
         return !options.api.isChecked?.(config.typeCrisp)
             && !options.api.isChecked?.(config.logisticCheckbox)
             && !options.api.isChecked?.(config.ecdfCheckbox);
-    };
-
-    const buildThresholdFallback = function(
-        values: number[],
-        count: number,
-        existing: number[]
-    ): number[] {
-        const finiteValues = values.filter(Number.isFinite).sort((a, b) => {
-            return a - b;
-        });
-
-        if (!finiteValues.length) {
-            return existing.slice();
-        }
-
-        const fallback = Array.from({ length: count }, (_value, index) => {
-            const probability = (index + 1) / (count + 1);
-            const position = (finiteValues.length - 1) * probability;
-            const lower = Math.floor(position);
-            const upper = Math.ceil(position);
-
-            if (lower === upper) {
-                return finiteValues[lower];
-            }
-
-            const weight = position - lower;
-
-            return finiteValues[lower] * (1 - weight)
-                + finiteValues[upper] * weight;
-        });
-        const result = [...existing, ...fallback]
-            .filter(Number.isFinite)
-            .sort((a, b) => a - b)
-            .slice(0, count);
-
-        while (result.length < count && result.length) {
-            result.push(result[result.length - 1]);
-        }
-
-        return result;
     };
 
     const canPreviewFuzzy = function(
@@ -681,43 +643,63 @@ export const createCalibrateDialogRuntime = function(
                 Number(options.api.getValue?.(config.thresholdCount) || 1)
             )
         );
+        const requestId = ++state.thresholdRequestId;
+        const dataset = state.selectedDataset;
+        const variable = state.selectedVariable;
         let result: unknown = null;
+        let errorMessage = "";
+
+        options.api.clearError?.(config.findThresholdsCheckbox);
+        state.suppressThresholdChange = true;
+        options.thresholds.applyVisibleValues(config.thresholdInputs, count, []);
+        state.suppressThresholdChange = false;
+        saveThresholdValues(config);
+        refresh(config, state);
 
         try {
             result = await options.invoke("qca.getCalibrateThresholds", {
-                dataset: state.selectedDataset,
-                variable: state.selectedVariable,
+                dataset,
+                variable,
                 thresholdCount: count
             });
         } catch (error) {
-            console.error("Unable to calculate QCA calibration thresholds", error);
+            errorMessage = error instanceof Error ? error.message : String(error);
+        }
+
+        if (
+            requestId !== state.thresholdRequestId
+            || dataset !== state.selectedDataset
+            || variable !== state.selectedVariable
+            || count !== getVisibleThresholdCount(config)
+            || !options.api.isChecked?.(config.typeCrisp)
+            || !options.api.isChecked?.(config.findThresholdsCheckbox)
+        ) {
+            return;
         }
 
         const response = asPayloadRecord(result);
-        let found = Array.isArray(response.thresholds)
-            ? response.thresholds.map(Number).filter(Number.isFinite)
-            : [];
-        const visibleCount = getVisibleThresholdCount(config);
+        const found = Array.isArray(response.thresholds) ? response.thresholds : [];
 
-        if (found.length < visibleCount) {
-            found = buildThresholdFallback(
-                state.variableValues,
-                visibleCount,
-                found
+        if (
+            errorMessage
+            || found.length !== count
+            || found.some((value) => typeof value !== "number" || !Number.isFinite(value))
+        ) {
+            options.api.addError?.(
+                config.findThresholdsCheckbox,
+                errorMessage
+                    ? `Unable to find thresholds: ${errorMessage}`
+                    : "findTh() did not return the requested number of finite thresholds."
             );
+            refresh(config, state);
+            return;
         }
 
         state.suppressThresholdChange = true;
         options.thresholds.applyVisibleValues(
             config.thresholdInputs,
-            visibleCount,
-            new Array(visibleCount).fill("").map((_value, index) => {
-                const value = found[index];
-
-                return Number.isFinite(value)
-                    ? String(Math.round(value * 1000) / 1000)
-                    : "";
-            })
+            count,
+            found.map(String)
         );
         state.suppressThresholdChange = false;
         saveThresholdValues(config);
@@ -807,6 +789,11 @@ export const createCalibrateDialogRuntime = function(
         const config = getConfig(payload);
         const state = getState(config.dialogKey);
         const event = config.event || "refresh";
+
+        if (["init", "dataset", "variable", "type", "thresholdCount", "findThresholds"].includes(event)) {
+            state.thresholdRequestId += 1;
+            options.api.clearError?.(config.findThresholdsCheckbox);
+        }
 
         if (event === "init") {
             Object.assign(state, createInitialState());
