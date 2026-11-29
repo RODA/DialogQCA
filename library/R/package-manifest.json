@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "packages": {
     "admisc": {
-      "version": "0.41"
+      "version": "0.41.2"
     },
     "base64enc": {
       "version": "0.1-6"
@@ -14,10 +14,10 @@
       "version": "3.6.6"
     },
     "DDIwR": {
-      "version": "0.22"
+      "version": "0.24"
     },
     "declared": {
-      "version": "0.27"
+      "version": "0.28"
     },
     "digest": {
       "version": "0.6.39"
