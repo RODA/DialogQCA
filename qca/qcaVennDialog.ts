@@ -6,6 +6,7 @@ export interface QcaTruthTableEntry {
         conditions?: unknown;
         [key: string]: unknown;
     };
+    multivalue?: boolean;
     id?: unknown;
     ids?: unknown;
     out?: unknown;
@@ -15,6 +16,7 @@ export interface QcaTruthTableEntry {
 
 export interface QcaVennRenderPayload {
     conditions: string[];
+    multivalue?: boolean;
     ids: string[];
     out: string[];
     cases: string[];
@@ -135,6 +137,7 @@ export const buildQcaVennRenderPayload = function(request: QcaVennDialogRequest)
 
     return {
         conditions: normalizeQcaConditionList(request.conditions ?? truthTable.options?.conditions),
+        multivalue: truthTable.multivalue === true,
         ids: asStringArray(truthTable.id ?? truthTable.ids),
         out: asStringArray(truthTable.out),
         cases: asStringArray(truthTable.cases),

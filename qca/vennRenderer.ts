@@ -4,6 +4,7 @@ import { VENN_GEOMETRY } from './vennGeometry';
 
 type VennPayload = {
   conditions?: string[];
+  multivalue?: boolean;
   ids?: string[];
   out?: string[];
   cases?: string[];
@@ -176,30 +177,18 @@ function parseText(text: string, conditions: string[]) {
 function customShape(
   rule: string,
   venn: VennShapeGeometry,
-  ids: string[],
   scale: number
 ) {
-  const chars = rule.split('');
-  let rowns: number[] = [];
-  const keys = ids.map((_, index) => index);
-
-  for (let i = 0; i < keys.length; i += 1) {
-    const idis = String(ids[keys[i]] || '').split('');
-    const check = new Array(chars.length).fill(true);
-    for (let j = 0; j < chars.length; j += 1) {
-      if (chars[j] !== '-') {
-        check[j] = idis.includes(String(j + 1));
-        if (chars[j] === '0') check[j] = !check[j];
-      }
-    }
-    if (check.every(Boolean)) {
-      rowns[rowns.length] = i;
-    }
-  }
+  const regions = venn[1].map((_, index) => index);
+  const digits = rule.split('');
+  let rowns = regions.filter((index) => {
+    const membership = index.toString(2).padStart(digits.length, '0');
+    return digits.every((digit, i) => digit === '-' || digit === membership[i]);
+  });
 
   const inverted = rowns.includes(0);
-  if (rowns.length === 1 && rowns[0] === 0) {
-    rowns = ids.map((_, index) => index).filter((index) => index !== 0);
+  if (rowns.length === 1 && inverted) {
+    rowns = regions.slice(1);
   }
 
   const checkZone = (from: number, rows: number[], checkz: boolean[]): boolean[] => {
@@ -334,7 +323,7 @@ export function renderVennDiagram(
     stage.appendChild(svg);
     viewport.appendChild(stage);
     const toolbar = createSvgPlotToolbar({
-        svg: shapeData && labelData ? svg : null,
+        svg: shapeData && labelData && !payload.multivalue ? svg : null,
         title: "Venn diagram",
         windowTitle: options.windowTitle || "Venn diagram",
         windowLevel: Boolean(options.toolbarHost),
@@ -349,15 +338,34 @@ export function renderVennDiagram(
         }
     });
     toolbar.querySelector(".plot-dialog-window-title")?.remove();
+    // Connect the new toolbar before moving live controls so moving a focused
+    // expression does not blur it and re-enter the dialog's change handlers.
+    if (options.toolbarHost) {
+        options.toolbarHost.appendChild(toolbar);
+    }
+    const moveControl = function(node: HTMLElement): void {
+        if (toolbar.isConnected && node.isConnected && typeof toolbar.moveBefore === "function") {
+            toolbar.moveBefore(node, null);
+        } else {
+            if (node.contains(document.activeElement)) {
+                (document.activeElement as HTMLElement).blur();
+            }
+            toolbar.appendChild(node);
+        }
+    };
     if (options.toolbarControls) {
-        toolbar.prepend(options.toolbarControls);
+        moveControl(options.toolbarControls);
     }
     toolbar.classList.toggle("venn-toolbar-expanded", options.toolbarExpanded === true);
     if (options.toolbarExpression) {
-        toolbar.appendChild(options.toolbarExpression);
+        moveControl(options.toolbarExpression);
     }
     if (options.toolbarHost) {
-        options.toolbarHost.replaceChildren(toolbar);
+        Array.from(options.toolbarHost.children).forEach((child) => {
+            if (child !== toolbar) {
+                child.remove();
+            }
+        });
         shell.appendChild(viewport);
     } else {
         shell.append(toolbar, viewport);
@@ -386,9 +394,9 @@ export function renderVennDiagram(
         }, { once: true });
     }
 
-  if (!shapeData || !labelData || count < 1 || count > 7) {
+  if (payload.multivalue || !shapeData || !labelData || count < 1 || count > 7) {
     const text = svgEl('text', { x: size / 2, y: size / 2, 'text-anchor': 'middle', 'font-size': 14, fill: '#666666' });
-    text.textContent = 'Select a truth table with 1-7 conditions';
+    text.textContent = payload.multivalue ? 'Venn diagrams require binary conditions' : 'Select a truth table with 1-7 conditions';
     svg.appendChild(text);
     return;
   }
@@ -511,17 +519,18 @@ export function renderVennDiagram(
     borderGroup.appendChild(borderPath);
   });
 
-  ids.forEach((id, index) => {
-    if (index >= (shapeData[1] || []).length) return;
+  ids.forEach((id, row) => {
+    const index = Number(id) - 1;
+    if (!Number.isInteger(index) || !shapeData[1][index]) return;
     let d = getShape([shapeData[1][index]], shapeData[0], scale);
     if (index === 0) {
       d = `M 0,0 0,${1000 * scale} ${1000 * scale},${1000 * scale} ${1000 * scale},0 0,0 z ${d}`;
     }
     if (!customMode) {
-      const fill = COLORS[String(out[index] || '?')] || '#ffffff';
+      const fill = COLORS[String(out[row] || '?')] || '#ffffff';
       const path = svgEl('path', {
         d, fill, stroke: 'none', 'fill-rule': 'evenodd',
-        'data-venn-row': index + 1, 'data-venn-outcome': String(out[index] || '?')
+        'data-venn-row': index + 1, 'data-venn-outcome': String(out[row] || '?')
       });
       coloredGroup.appendChild(path);
     }
@@ -548,7 +557,7 @@ export function renderVennDiagram(
     text.textContent = String(id || '');
     labelsGroup.appendChild(text);
 
-    const hoverText = String(cases[index] || '').trim();
+    const hoverText = String(cases[row] || '').trim();
     if (!customMode && hoverText) {
       const hoverPath = svgEl('path', {
         d, fill: '#ffffff', 'fill-opacity': 0, stroke: 'none',
@@ -577,7 +586,7 @@ export function renderVennDiagram(
       const customGroup = svgEl('g');
       const customHoverGroup = svgEl('g');
       Object.keys(parsedCustom).forEach((key) => {
-        const result = customShape(parsedCustom[key], shapeData, ids, scale);
+        const result = customShape(parsedCustom[key], shapeData, scale);
         let d = result.path;
         if (result.inverted) {
           d = `M 0,0 0,${1000 * scale} ${1000 * scale},${1000 * scale} ${1000 * scale},0 0,0 z ${d}`;

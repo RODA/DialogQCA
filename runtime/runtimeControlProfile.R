@@ -341,13 +341,6 @@ qca_xyplot_preview <- function(params) {
 
 qca_truth_table_rows <- function(object) {
     table <- tryCatch(object$tt %||% list(), error = function(error) list())
-    options <- tryCatch(object$options %||% list(), error = function(error) list())
-    conditions <- as.character(options$conditions %||% character(0))
-
-    if (isTRUE(options$use.letters) && length(conditions)) {
-        conditions <- LETTERS[seq_along(conditions)]
-    }
-
     data <- tryCatch({
         if (!is.null(dim(table)) && length(colnames(table) %||% character(0))) {
             as.data.frame(table, stringsAsFactors = FALSE)
@@ -357,19 +350,7 @@ qca_truth_table_rows <- function(object) {
     }, error = function(error) NULL)
 
     ids <- tryCatch({
-        if (!is.null(object$id) && length(object$id)) {
-            as.character(object$id)
-        } else if (
-            !is.null(data) &&
-            length(conditions) &&
-            all(is.element(conditions, colnames(data)))
-        ) {
-            apply(data[, conditions, drop = FALSE], 1, function(row) {
-                if (any(row == 1)) paste(which(row == 1), collapse = "") else "0"
-            })
-        } else {
-            as.character(rownames(data) %||% rownames(table) %||% character(0))
-        }
+        as.character(rownames(table) %||% object$id %||% character(0))
     }, error = function(error) character(0))
 
     out <- tryCatch({
@@ -418,7 +399,8 @@ qca_truth_table_json <- function(item) {
         ",\"negOut\":", json_bool(as.logical(options$neg.out)),
         ",\"showCases\":", json_bool(as.logical(options$show.cases)),
         ",\"useLetters\":", json_bool(as.logical(options$use.letters)),
-        "},\"id\":", json_strv(item$id),
+        "},\"multivalue\":", json_bool(item$multivalue),
+        ",\"id\":", json_strv(item$id),
         ",\"out\":", json_strv(item$out),
         ",\"cases\":", json_strv(item$cases),
         "}"
@@ -456,6 +438,7 @@ qca_truth_tables <- function() {
                 object$options %||% list(),
                 error = function(error) list()
             ),
+            multivalue = any(object$noflevels > 2L, na.rm = TRUE),
             id = rows$id,
             out = rows$out,
             cases = rows$cases

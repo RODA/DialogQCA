@@ -124,12 +124,16 @@ async function exerciseDialog(dialog, resize, copySize) {
     const select = toolbar.locator(".venn-toolbar-controls select");
     await custom.and(dialog.locator('[aria-checked="false"]')).waitFor();
     await input.waitFor({ state: "hidden" });
+    await select.selectOption("ttMulti");
+    await svg.getByText("Venn diagrams require binary conditions").waitFor();
+    assert.equal(await svg.locator("[data-venn-outcome]").count(), 0);
     await select.selectOption("ttTwo");
     await waitUntil(async () => await svg.locator("[data-venn-outcome]").count() === 4, "Selected truth table did not update diagram");
     await select.selectOption("ttLF");
     await waitUntil(async () => await svg.locator("[data-venn-outcome]").count() === 32, "Five-condition diagram did not return");
     const original = await checkSquare(dialog);
     await checkCaseRegions(dialog);
+    const allPresentRegion = await svg.locator('[data-venn-row="32"][data-venn-outcome]').getAttribute("d");
 
     const originalHeight = await toolbar.evaluate(() => innerHeight);
     await custom.click();
@@ -140,6 +144,12 @@ async function exerciseDialog(dialog, resize, copySize) {
     assert.equal(await toolbar.evaluate((node) => node.offsetHeight), 68);
     await waitUntil(async () => await input.evaluate((node) => document.activeElement === node),
         "Expression field did not receive focus");
+    // All five conditions present is configuration 32, regardless of its row label.
+    await input.fill("DEV*URB*LIT*IND*STB");
+    const allPresent = svg.locator('[data-venn-expression="DEV*URB*LIT*IND*STB"]');
+    await allPresent.waitFor();
+    assert.equal(await allPresent.getAttribute("d"), allPresentRegion);
+    await input.fill("");
     await input.pressSequentially("DEV*URB", { delay: 50 });
     await svg.locator('[data-venn-expression="DEV*URB"]').waitFor();
     assert(await input.evaluate((node) => document.activeElement === node),
@@ -233,6 +243,7 @@ async function main() {
         // DialogQCA loads QCA at startup. Enter the same commands a user types.
         await runConsoleCommand(mainPage, "data(LF)");
         await runConsoleCommand(mainPage, 'ttLF <- truthTable(LF, SURV, incl.cut = 0.8, sort.by = "incl", show.cases = TRUE)');
+        await runConsoleCommand(mainPage, "ttMulti <- truthTable(LM, SURV)");
         await runConsoleCommand(mainPage, 'ttTwo <- truthTable(LF, SURV, conditions = c("DEV", "URB"), incl.cut = 0.8, show.cases = TRUE)');
         if (browserMode) {
             await openMenuItem(mainPage, "Venn diagram");

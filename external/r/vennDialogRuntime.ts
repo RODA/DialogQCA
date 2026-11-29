@@ -51,17 +51,17 @@ export const createVennDialogRuntime = function(options: {
                     flex: 1 1 auto;
                     min-width: 0;
                 }
-                .venn-toolbar-controls > .dm-el {
+                .venn-toolbar-controls > .element-wrapper {
                     position: static !important;
                     inset: auto !important;
                     flex: 0 0 auto;
                 }
-                .venn-toolbar-controls > .dm-label { width: auto !important; }
-                .venn-toolbar-controls > .dm-select {
+                .venn-toolbar-controls > [data-type="Label"] { width: auto !important; }
+                .venn-toolbar-controls > [data-type="Select"] {
                     flex: 0 1 150px;
                     min-width: 60px;
                 }
-                .venn-toolbar-controls > .dm-select select { width: 100% !important; }
+                .venn-toolbar-controls > [data-type="Select"] select { width: 100% !important; }
                 .plot-dialog-window-toolbar.venn-toolbar-expanded {
                     display: grid;
                     grid-template-columns: minmax(0, 1fr) auto;
@@ -88,7 +88,7 @@ export const createVennDialogRuntime = function(options: {
         for (const name of [source.customCheckbox, source.customLabel, source.truthTableSelect]) {
             const node = options.api.getElementNode?.(asString(name));
             if (node instanceof HTMLElement) {
-                const wrapper = node.closest<HTMLElement>(".dm-el") || node;
+                const wrapper = node.closest<HTMLElement>(".element-wrapper") || node;
                 if (wrapper.parentElement !== controls) {
                     controls.appendChild(wrapper);
                 }
@@ -147,6 +147,7 @@ export const createVennDialogRuntime = function(options: {
                     source.conditions
                     ?? asPayloadRecord(entry.options).conditions
                 ),
+                multivalue: entry.multivalue === true,
                 ids: Array.isArray(entry.id) ? entry.id : [],
                 out: Array.isArray(entry.out) ? entry.out : [],
                 cases: Array.isArray(entry.cases) ? entry.cases : []
@@ -156,7 +157,7 @@ export const createVennDialogRuntime = function(options: {
         const resetNode = options.api.getElementNode?.(asString(source.resetButton));
         const resetButton = getPlotResetButton(resetNode);
         if (resetNode instanceof HTMLElement) {
-            const container = resetNode.closest<HTMLElement>(".dm-el") || resetNode;
+            const container = resetNode.closest<HTMLElement>(".element-wrapper") || resetNode;
             container.style.display = "none";
         }
         const toolbarHost = getPlotToolbarHost(host);
@@ -164,7 +165,7 @@ export const createVennDialogRuntime = function(options: {
         const wasExpanded = toolbarHost?.dataset.customExpanded === "true";
         const input = options.api.getElementNode?.(asString(source.customInput));
         const expression = input instanceof HTMLElement
-            ? input.closest<HTMLElement>(".dm-el") || input
+            ? input.closest<HTMLElement>(".element-wrapper") || input
             : undefined;
         expression?.classList.add("venn-toolbar-expression");
         setPlotToolbarExtraHeight(host, expanded ? 34 : 0);
