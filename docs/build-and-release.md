@@ -54,7 +54,10 @@ repo-specific examples for this product; other products or forks can use
 different values.
 
 DialogQCA's WebR VFS is owned by the `web` release in `RODA/DialogQCA`. Product
-builds and the `webr:library` command must use that release directly.
+builds and the `webr:library` command must use that release directly. CI
+downloads its assets before building. Builds regenerate the package manifest
+and stop if any of the six product package versions differ from their GitHub
+development versions; update the WebR assets when this happens.
 
 Set `DIALOGFORGE_ROOT` when DialogForge is not a sibling checkout.
 

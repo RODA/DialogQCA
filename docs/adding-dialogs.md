@@ -134,10 +134,11 @@ than `1.9.9`, `1.0-10` is newer than `1.0-2`, and `1.0` is equivalent to
 DialogForge checks the requirements against the active R runtime. A missing or
 too-old package blocks execution and shows the required and installed versions.
 
-The WebR VFS download also regenerates
-`library/R/package-manifest.json` from the packaged `DESCRIPTION` files. Run
-`npm run webr:manifest` after replacing the local VFS pair without using the
-download command.
+The WebR VFS download and desktop and web builds regenerate
+`library/R/package-manifest.json` from the packaged `DESCRIPTION` files. Builds
+also require the six product packages to match their GitHub development
+versions. Run `npm run webr:manifest` to regenerate the manifest separately
+after replacing the local VFS pair.
 
 ## Menu Placement
 

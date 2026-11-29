@@ -93,6 +93,10 @@ jobs:
             sleep 15
           done
 
+      - name: Download WebR library
+        working-directory: product
+        run: npm run webr:library
+
       - name: Build Linux artifact
         working-directory: product
         run: npm run build
@@ -228,6 +232,10 @@ jobs:
             sleep 15
           done
 
+      - name: Download WebR library
+        working-directory: product
+        run: npm run webr:library
+
       - name: Build Windows artifact
         working-directory: product
         run: npm run build
@@ -323,6 +331,10 @@ jobs:
             echo "::error::MAC_CSC_LINK and MAC_CSC_KEY_PASSWORD are required for the signed Intel build."
             exit 1
           fi
+
+      - name: Download WebR library
+        working-directory: product
+        run: npm run webr:library
 
       - name: Build signed macOS Intel artifact
         working-directory: product

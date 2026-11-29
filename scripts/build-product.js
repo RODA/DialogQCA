@@ -314,6 +314,9 @@ const main = function() {
         DIALOGFORGE_RELEASE_CHANNEL: platform === "macos" ? updateChannel : ""
     });
 
+    runNode(productRoot, [
+        path.join(productRoot, "scripts/check-webr-build-versions.js")
+    ]);
     runNpm(productRoot, ["run", "check"]);
 
     if (forceMacosIntel && process.platform !== "darwin") {

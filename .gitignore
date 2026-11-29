@@ -10,6 +10,7 @@ tests/*
 !tests/verify-fiss-commands.R
 !tests/verify-fiss-dialog.js
 !tests/verify-desktop-dialog-availability.js
+!tests/verify-webr-build-versions.js
 !tests/electron/
 tests/electron/*
 !tests/electron/verify-DialogQCA-dialog-window.js

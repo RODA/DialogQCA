@@ -29,6 +29,14 @@ somewhere else.
 | `npm run staple` | none | Staples both apps, rebuilds both updater ZIPs and blockmaps, refreshes their architecture-specific metadata, and staples both DMGs. |
 | `npm run publish` | optional `-- --allow-unstapled` | Uploads both macOS architectures and their updater files to the existing `latest` release. |
 
+Desktop and web builds, including `npm start`, regenerate the WebR package
+manifest from the local VFS and check the versions of admisc, declared, DDIwR,
+QCA, statistics, and venn against the default branches of their GitHub
+repositories. Builds require network access and the local VFS data and metadata;
+run `npm run webr:library` to download the release assets. If versions differ,
+update the WebR library before building. This checks package versions, not
+individual commits.
+
 The compiled desktop application is staged in this repository under `dist/`.
 Installers, update metadata, and other release artifacts are written under
 `build/output/`.

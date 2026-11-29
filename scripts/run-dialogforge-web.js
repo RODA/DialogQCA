@@ -52,6 +52,12 @@ if (!fs.existsSync(path.join(dialogForgeRoot, "package.json"))) {
 }
 
 if (shouldBuild) {
+    run(process.execPath, [
+        path.join(productRoot, "scripts/check-webr-build-versions.js")
+    ], {
+        cwd: productRoot
+    });
+
     const invocation = npmInvocation([
         "run",
         "build:web",
@@ -68,11 +74,6 @@ if (shouldBuild) {
         })
     });
 
-    run(process.execPath, [
-        path.join(productRoot, "scripts/generate-r-package-manifest.js")
-    ], {
-        cwd: productRoot
-    });
 }
 
 const serverScript = path.join(

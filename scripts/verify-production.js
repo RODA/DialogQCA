@@ -22,6 +22,23 @@ if (!dialogForgeRoot) {
     );
 }
 
+if (process.argv.includes("--web-only") && !process.argv.includes("--skip-build")) {
+    const preflight = spawnSync(process.execPath, [
+        path.join(productRoot, "scripts", "check-webr-build-versions.js")
+    ], {
+        cwd: productRoot,
+        env: process.env,
+        stdio: "inherit"
+    });
+
+    if (preflight.error) {
+        throw preflight.error;
+    }
+    if (preflight.status !== 0) {
+        process.exit(preflight.status || 1);
+    }
+}
+
 const result = spawnSync(process.execPath, [
     path.join(dialogForgeRoot, "scripts", "verify-production.js"),
     "--product-path",

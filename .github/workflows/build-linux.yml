@@ -72,6 +72,10 @@ jobs:
             sleep 15
           done
 
+      - name: Download WebR library
+        working-directory: product
+        run: npm run webr:library
+
       - name: Build Linux artifact
         working-directory: product
         run: npm run build

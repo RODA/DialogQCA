@@ -84,6 +84,10 @@ jobs:
             exit 1
           fi
 
+      - name: Download WebR library
+        working-directory: product
+        run: npm run webr:library
+
       - name: Build signed macOS Intel artifact
         working-directory: product
         run: npm run build -- --macos-intel --sign
