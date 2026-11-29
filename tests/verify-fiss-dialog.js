@@ -78,7 +78,7 @@ process.env.DIALOGFORGE_ELECTRON_PRODUCT_PATH = product;
         // Explicitly re-enter the old automatic title: intent comes from editing,
         // even when the resulting text happens to equal the default.
         await title.fill('Configurations for ');
-        await title.pressSequentially('SURV');
+        await title.fill('Configurations for SURV');
         await labels.click();
         await checkTitle('Configurations for SURV');
         await page.waitForFunction(() => {
@@ -128,7 +128,7 @@ process.env.DIALOGFORGE_ELECTRON_PRODUCT_PATH = product;
         await app.evaluate(({ Menu }) => Menu.getApplicationMenu().getMenuItemById('QcaFiss').click());
         const labelsDialog = await labelsOpened;
         labelsDialog.setDefaultTimeout(30000);
-        await labelsDialog.locator('.dm-select select').first().selectOption('isLabels');
+        await labelsDialog.locator('[data-control-name="solution_select"] select').selectOption('isLabels');
         const inheritedLabels = labelsDialog.locator('[data-control-name="labels_checkbox"] [role="checkbox"]');
         const inheritedTitle = labelsDialog.locator('[data-control-name="title_input"] textarea');
         const checkInheritedTitle = async (expected) => {
@@ -142,6 +142,12 @@ process.env.DIALOGFORGE_ELECTRON_PRODUCT_PATH = product;
         await page.waitForFunction(() => document.getElementById('command')?.dataset.consoleSyntaxValue.includes('fissChart(isLabels)'));
         assert.equal(await inheritedTitle.inputValue(), 'Configurations for Democracy survival');
         assert.equal(await inheritedLabels.getAttribute('aria-checked'), 'true');
+        // A workspace replacement under the same name must refresh inherited labels.
+        await runConsoleCommand(page, 'isLabels <- isLF');
+        await checkInheritedTitle('Configurations for SURV');
+        assert.equal(await inheritedLabels.getAttribute('aria-checked'), 'false');
+        await runConsoleCommand(page, 'isLabels <- minimize(ttLabels, include = "?", details = TRUE, dir.exp = c(DEV, URB, LIT, IND, STB))');
+        await checkInheritedTitle('Configurations for Democracy survival');
         await inheritedLabels.click();
         await checkInheritedTitle('Configurations for SURV');
         assert.equal(await inheritedTitle.inputValue(), 'Configurations for SURV');

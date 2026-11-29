@@ -547,7 +547,7 @@ qca_fiss_chart <- function(
 
 
 qca_fiss_condition_labels <- function(
-    object, chart, use.labels = isTRUE(object$tt$options$use.labels)
+    object, chart, use.labels = isTRUE(as.logical(object$tt$options$use.labels))
 ) {
     conditions <- rownames(chart$values)
 
@@ -567,7 +567,7 @@ qca_fiss_condition_labels <- function(
 
 
 qca_fiss_outcome_label <- function(
-    object, chart, use.labels = isTRUE(object$tt$options$use.labels)
+    object, chart, use.labels = isTRUE(as.logical(object$tt$options$use.labels))
 ) {
     outcome <- as.character(chart$outcome %||% object$tt$options$outcome %||% "")[[1L]]
     negated <- isTRUE(chart$neg.out) || startsWith(outcome, "~")
@@ -658,7 +658,9 @@ qca_fiss_dialog_state <- function(params) {
         params$solutionName %||% params$name %||% ""
     ))
 
+    requested_labels <- params$useLabels
     if (!is.element(selected_solution, solution_names)) {
+        if (nzchar(selected_solution)) requested_labels <- NULL
         selected_solution <- if (length(solution_names)) {
             solution_names[[length(solution_names)]]
         } else {
@@ -819,10 +821,10 @@ qca_fiss_dialog_state <- function(params) {
     } else {
         ""
     }
-    use_labels <- if (is.null(params$useLabels)) {
-        isTRUE(object$tt$options$use.labels)
+    use_labels <- if (is.null(requested_labels)) {
+        isTRUE(as.logical(object$tt$options$use.labels))
     } else {
-        isTRUE(params$useLabels)
+        isTRUE(requested_labels)
     }
     title <- requested_title
     if (!nzchar(trimws(title))) {

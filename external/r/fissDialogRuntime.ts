@@ -113,6 +113,8 @@ export const createFissDialogRuntime = function(options: {
     };
     let synchronizationGeneration = 0;
     let automaticTitle = true;
+    let labelsOverride: boolean | undefined;
+    let applyingLabels = false;
     const apply = function(
         source: Record<string, unknown>,
         state: QcaFissDialogState,
@@ -143,11 +145,13 @@ export const createFissDialogRuntime = function(options: {
 
         const labelsName = asString(source.labelsCheckbox);
         const labelsChecked = options.api.isChecked?.(labelsName) === true;
+        applyingLabels = true;
         if (state.useLabels && !labelsChecked) {
             options.api.check?.(labelsName);
         } else if (!state.useLabels && labelsChecked) {
             options.api.uncheck?.(labelsName);
         }
+        applyingLabels = false;
 
         const showAmbiguity = state.ambiguities.length > 0;
 
@@ -165,7 +169,7 @@ export const createFissDialogRuntime = function(options: {
             );
             const resetButton = getPlotResetButton(resetNode);
             const resetContainer = resetNode instanceof HTMLElement
-                ? resetNode.closest<HTMLElement>(".dm-el") || resetNode
+                ? resetNode.closest<HTMLElement>(".element-wrapper") || resetNode
                 : null;
 
             if (resetContainer) {
@@ -208,25 +212,30 @@ export const createFissDialogRuntime = function(options: {
         } else if (eventName === "title") {
             automaticTitle = value(source.titleInput).trim() === "";
         }
+        if (eventName === "init" || eventName === "solution") {
+            labelsOverride = undefined;
+        } else if (eventName === "labels" && !applyingLabels) {
+            labelsOverride = options.api.isChecked?.(asString(source.labelsCheckbox)) === true;
+        }
+        const solutionName = selected(source.solutionSelect);
         const generation = synchronizationGeneration + 1;
         synchronizationGeneration = generation;
         const state = normalizeQcaFissDialogState(await options.invoke(
             "qca.getFissDialogState",
             {
-                solutionName: selected(source.solutionSelect),
+                solutionName,
                 branch: selected(source.branchSelect),
                 model: selected(source.modelSelect),
                 ambiguity: selected(source.ambiguitySelect),
                 coreSelections: asPayloadRecord(source.coreSelections),
                 title: automaticTitle ? "" : value(source.titleInput),
                 legend: options.api.isChecked?.(asString(source.legendCheckbox)) === true,
-                useLabels: eventName === "init" || eventName === "solution"
-                    ? undefined
-                    : options.api.isChecked?.(asString(source.labelsCheckbox)) === true
+                useLabels: labelsOverride
             }
         ));
 
         if (generation === synchronizationGeneration) {
+            if (state.selectedSolution !== solutionName) labelsOverride = undefined;
             apply(source, state, {
                 preserveTitle: !automaticTitle
             });
