@@ -275,9 +275,6 @@ jobs:
   macos:
     if: ${{ inputs.platform == 'all' || inputs.platform == 'macos' }}
     runs-on: macos-15-intel
-    env:
-      CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
-      CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
     steps:
       - name: Check out product
         uses: actions/checkout@v5
@@ -315,7 +312,25 @@ jobs:
             sleep 15
           done
 
+      - name: Build the Intel iroh binding from source
+        working-directory: DialogForge
+        run: node scripts/build-intel-iroh.js
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: '4.6.1'
+          use-public-rspm: true
+
+      - name: Set the packaged test R executable
+        shell: Rscript {0}
+        run: |
+          cat("DIALOGFORGE_R_BINARY=", file.path(R.home("bin"), "R"), "\n",
+              file = Sys.getenv("GITHUB_ENV"), append = TRUE, sep = "")
+
       - name: Verify macOS signing secrets
+        env:
+          CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
         shell: bash
         run: |
           set -euo pipefail
@@ -325,6 +340,9 @@ jobs:
           fi
 
       - name: Build signed macOS Intel artifact
+        env:
+          CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
         working-directory: product
         run: npm run build -- --macos-intel --sign
 
@@ -336,15 +354,27 @@ jobs:
           codesign --verify --deep --strict --verbose=2 "$app_path"
           codesign --display --verbose=2 "$app_path"
 
-      - name: Verify packaged Script Editor and Live Script
+      - name: Verify the DMG binding, updater metadata and packaged Script Editor
         working-directory: DialogForge
-        run: node scripts/verify-production-electron.js --product-path ../product --output-dir ../product/build/output --target script-editor
+        run: node tests/packaging/verify-installer-artifact.js ../product ../product/build/output --target script-editor
+
+      - name: Retain Intel iroh source build receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: intel-iroh-source-build
+          path: DialogForge/node_modules/@number0/iroh/iroh.darwin-x64.node.build.json
+          if-no-files-found: error
 
       - name: Upload macOS artifact
         uses: actions/upload-artifact@v4
         with:
           name: dialogqca-macos
-          path: product/build/output/*.dmg
+          path: |
+            product/build/output/*.dmg
+            product/build/output/*-mac.zip
+            product/build/output/*-mac.zip.blockmap
+            product/build/output/latest-x64-mac.yml
+            product/build/output/installer-acceptance.json
           if-no-files-found: error
 
       - name: Upload macOS artifact to release
