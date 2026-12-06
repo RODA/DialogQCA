@@ -255,13 +255,16 @@ const assertWorkflows = function() {
     const windowsText = fs.readFileSync(path.join(productRoot, ".github/workflows/build-windows.yml"), "utf8");
     const packagedSmokeCommand = "verify-production-electron.js --product-path ../product "
         + "--output-dir ../product/build/output --target script-editor";
+    const installedMacSmokeCommand = "verify-installer-artifact.js ../product "
+        + "../product/build/output --target script-editor";
     const buildSmokeCount = buildText.split(packagedSmokeCommand).length - 1;
 
     if (
-        buildSmokeCount !== 3
+        buildSmokeCount !== 2
+        || !buildText.includes(installedMacSmokeCommand)
         || !linuxText.includes(packagedSmokeCommand)
         || !windowsText.includes(packagedSmokeCommand)
-        || !macosText.includes(packagedSmokeCommand)
+        || !macosText.includes(installedMacSmokeCommand)
     ) {
         fail("Every GitHub build lane must exercise Live Script from the packaged application.");
     }
