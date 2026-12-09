@@ -4,6 +4,7 @@
 const fs = require("fs");
 const path = require("path");
 const { spawnSync } = require("child_process");
+const { clearReceipt, rememberBuild } = require("./intel-release-source");
 
 const { projectRoot, productDetails } = require("./artifact-paths");
 
@@ -95,6 +96,7 @@ const expandApplication = function() {
     }
 
     console.log(`Ready: ${path.relative(projectRoot, appPath)}`);
+    return zipPath;
 };
 
 const main = function() {
@@ -103,8 +105,17 @@ const main = function() {
     }
 
     requireGitHubCli();
+    clearReceipt();
     download();
-    expandApplication();
+    const zip = expandApplication();
+    rememberBuild({
+        repo: "RODA/DialogQCA",
+        sourceRepo,
+        sourceTag,
+        application: path.join(appDir, details.name + ".app"),
+        zip,
+        dmg: path.join(outputDir, `${details.fileName}_intel.dmg`)
+    });
     console.log("");
     console.log("Both architectures are now present. Next: npm run submit, then npm run staple.");
 };
