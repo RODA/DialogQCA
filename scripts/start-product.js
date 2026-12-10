@@ -83,21 +83,6 @@ const npmInvocation = function(args) {
 const main = function() {
     const options = readArguments(process.argv.slice(2));
     const dialogForgeRoot = resolveDialogForgeRoot(options.forgePath);
-    const preflight = spawnSync(process.execPath, [
-        path.join(productRoot, "scripts/check-webr-build-versions.js")
-    ], {
-        cwd: productRoot,
-        env: process.env,
-        stdio: "inherit"
-    });
-
-    if (preflight.error) {
-        throw preflight.error;
-    }
-    if (preflight.status !== 0) {
-        process.exit(preflight.status || 1);
-    }
-
     const invocation = npmInvocation([
         "run",
         "dev:watch",

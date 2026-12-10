@@ -29,13 +29,16 @@ somewhere else.
 | `npm run staple` | none | Staples both apps, rebuilds both updater ZIPs and blockmaps, refreshes their architecture-specific metadata, and staples both DMGs. |
 | `npm run publish` | optional `-- --allow-unstapled` | Uploads both macOS architectures and their updater files to the existing `latest` release. |
 
-Desktop and web builds, including `npm start`, regenerate the WebR package
-manifest from the local VFS and check the versions of admisc, declared, DDIwR,
-QCA, statistics, and venn against the default branches of their GitHub
-repositories. Builds require network access and the local VFS data and metadata;
-run `npm run webr:library` to download the release assets. If versions differ,
-update the WebR library before building. This checks package versions, not
-individual commits.
+Web builds regenerate the WebR package manifest from the local VFS and check
+the versions of admisc, declared, DDIwR, QCA, statistics, and venn against local
+development checkouts in `~/Lucru/_R` when present, falling back to their GitHub
+default branches otherwise. Set `DIALOGQCA_R_SOURCE_ROOT` to use another source
+directory. Web builds require the local VFS data and metadata, and network
+access when checking GitHub; run `npm run webr:library` to
+download the release assets. If versions differ, update the WebR library
+before building. This checks package versions, not individual commits.
+Desktop builds and `npm start` use the local R installation and do not run this
+WebR version check.
 
 The compiled desktop application is staged in this repository under `dist/`.
 Installers, update metadata, and other release artifacts are written under
