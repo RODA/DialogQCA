@@ -12,5 +12,7 @@
   "authorName": "Adrian Dușa",
   "authorUrl": "https://adriandusa.com",
   "copyrightHolder": "Adrian Dușa",
+  "feedbackUrl": "https://webr.roda.ro/api/feedback",
+  "feedbackScreenshotMaxBytes": 2097152,
   "copyrightStartYear": 2025
 }
