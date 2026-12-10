@@ -30,7 +30,7 @@
         "@dialogforge/core": "file:../DialogForge/dist/sdk/core"
     },
     "name": "dialogqca",
-    "version": "1.0.26",
+    "version": "1.0.27",
     "description": "A graphical user interface for the QCA package in R.",
     "author": "Adrian Dusa",
     "contributors": [
