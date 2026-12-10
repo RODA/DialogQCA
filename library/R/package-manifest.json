@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "packages": {
     "admisc": {
-      "version": "0.41.2"
+      "version": "0.42.2"
     },
     "base64enc": {
       "version": "0.1-6"
@@ -14,10 +14,10 @@
       "version": "3.6.6"
     },
     "DDIwR": {
-      "version": "0.24"
+      "version": "0.24.2"
     },
     "declared": {
-      "version": "0.28"
+      "version": "0.28.2"
     },
     "digest": {
       "version": "0.6.39"
@@ -50,7 +50,7 @@
       "version": "2.0.3"
     },
     "QCA": {
-      "version": "3.25.7"
+      "version": "3.26.7"
     },
     "R6": {
       "version": "2.6.1"
@@ -65,7 +65,7 @@
       "version": "1.3.0"
     },
     "statistics": {
-      "version": "0.14.1"
+      "version": "0.14.3"
     },
     "tibble": {
       "version": "3.3.1"
