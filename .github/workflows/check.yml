@@ -50,4 +50,6 @@ jobs:
 
       - name: Check product and native dataset-to-dialog workflow
         working-directory: product
+        env:
+          DIALOGQCA_TEST_PROFILE: release
         run: xvfb-run -a npm test
