@@ -72,19 +72,22 @@ const addSymbol = function(
     x: number,
     y: number,
     present: boolean,
-    core: boolean
+    role = "peripheral"
 ): void {
-    const radius = core ? 7 : 4;
-    parent.appendChild(svgElement("circle", {
-        cx: x,
-        cy: y,
-        r: radius,
+    const necessary = role === "necessary";
+    const radius = role === "peripheral" ? 4 : 7;
+    const style = {
         fill: present ? "currentColor" : "none",
         stroke: "currentColor",
         "stroke-width": 1
-    }));
+    };
+    parent.appendChild(necessary
+        ? svgElement("rect", {
+            ...style, x: x - radius, y: y - radius, width: 2 * radius, height: 2 * radius
+        })
+        : svgElement("circle", { ...style, cx: x, cy: y, r: radius }));
     if (!present) {
-        const offset = radius / Math.sqrt(2);
+        const offset = necessary ? radius : radius / Math.sqrt(2);
         parent.appendChild(svgElement("line", {
             x1: x - offset,
             y1: y - offset,
@@ -173,7 +176,8 @@ export const renderFissChart = function(
     const titleHeight = 34;
     const headerHeight = 34;
     const rowHeight = 28;
-    const legendHeight = payload.legend ? 76 : 18;
+    const hasNecessity = payload.roles.some((row) => row.includes("necessary"));
+    const legendHeight = payload.legend ? (hasNecessity ? 100 : 76) : 18;
     const tableWidth = conditionWidth + payload.configurations.length * columnWidth;
     const width = Math.max(520, tableWidth + left * 2);
     const height = top * 2 + titleHeight + headerHeight
@@ -240,7 +244,7 @@ export const renderFissChart = function(
         centers.forEach((cx, column) => {
             const value = payload.values[row]?.[column];
             if (value === "0" || value === "1") {
-                addSymbol(chart, cx, cy, value === "1", payload.roles[row]?.[column] === "core");
+                addSymbol(chart, cx, cy, value === "1", payload.roles[row]?.[column]);
             }
         });
         y += rowHeight;
@@ -278,23 +282,26 @@ export const renderFissChart = function(
     addRule(chart, left, left + tableWidth, y, 1.2);
 
     if (payload.legend) {
-        const labels = [
-            ["Core present", true, true],
-            ["Core absent", false, true],
-            ["Peripheral present", true, false],
-            ["Peripheral absent", false, false]
-        ] as const;
+        const labels: Array<[string, boolean, string]> = [
+            ["Core present", true, "core"],
+            ["Core absent", false, "core"],
+            ["Peripheral present", true, "peripheral"],
+            ["Peripheral absent", false, "peripheral"]
+        ];
+        if (hasNecessity) {
+            labels.push(["Presence necessary", true, "necessary"], ["Absence necessary", false, "necessary"]);
+        }
         const legendWidth = Math.min(220, tableWidth / 2);
         const legendLeft = left + (tableWidth - legendWidth * 2) / 2;
-        labels.forEach(([label, present, core], index) => {
+        labels.forEach(([label, present, role], index) => {
             const column = index % 2;
             const row = Math.floor(index / 2);
             const cy = y + 22 + row * 24;
             const cx = legendLeft + column * legendWidth + 8;
-            addSymbol(chart, cx, cy, present, core);
+            addSymbol(chart, cx, cy, present, role);
             addText(chart, label, cx + 18, cy + 4);
         });
-        addText(chart, "Blank: unspecified; -: unavailable statistic", left + tableWidth / 2, y + 66, {
+        addText(chart, "Blank: unspecified; -: unavailable statistic", left + tableWidth / 2, y + legendHeight - 10, {
             anchor: "middle",
             size: 11
         });

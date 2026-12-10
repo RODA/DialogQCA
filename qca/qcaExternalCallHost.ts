@@ -285,6 +285,7 @@ export const createQcaExternalCallHost = function(bindings: QcaRuntimeBindings) 
                         })),
                         title,
                         legend,
+                        necessity: String(parameters.necessity ?? ""),
                         useLabels: parameters.useLabels === undefined
                             ? name === "qca.initializeFissDialog" || parameters.event === "init"
                                 || parameters.event === "solution" || !parameters.labelsCheckbox
@@ -307,6 +308,7 @@ export const createQcaExternalCallHost = function(bindings: QcaRuntimeBindings) 
                         ).map(([key, value]) => [key, String(value ?? "")])),
                         title: String(parameters.title || ""),
                         legend: parameters.legend === true,
+                        necessity: String(parameters.necessity ?? ""),
                         useLabels: typeof parameters.useLabels === "boolean"
                             ? parameters.useLabels : undefined
                     } satisfies QcaFissDialogRequest));

@@ -11,6 +11,7 @@ const fiss_dialog = {
   titleInput: title_input,
   legendCheckbox: legend_checkbox,
   labelsCheckbox: labels_checkbox,
+  necessityInput: necessity_input,
   messageLabel: message_label,
   plot: plot_fiss,
   resetButton: reset_button
@@ -62,6 +63,7 @@ onChange(core_term_select, async () => {
 
 // Programmatic setValue also emits change; only typing makes a title explicit.
 onInput(title_input, () => syncFiss('title'));
+onInput(necessity_input, () => syncFiss('necessity'));
 onChange(legend_checkbox, () => syncFiss('legend'));
 onChange(labels_checkbox, () => syncFiss('labels'));
 

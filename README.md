@@ -53,6 +53,13 @@ to `true`. Fiss has its own `product.dialogAvailability.fiss.release` setting.
 Desktop packaging filters the staged menu and dialog registry. Browser builds
 use the source registrations.
 
+To show necessity in a Fiss chart, enter the conditions selected in a separate
+necessity analysis in **Necessary conditions**, using original condition names
+separated by commas. Use `~` to mark necessary absence. The generated R command
+records this choice as `fissChart(..., necessity = ...)`. The preview and both
+export formats use squares and report the fit of the displayed configurations.
+This option requires a QCA build that supports the `necessity` argument.
+
 Developer ID macOS signing is opt-in with `npm run build -- --sign` when the
 caller has a valid signing identity. Without `--sign`, macOS artifacts are
 ad-hoc signed so the app bundle remains valid for local testing and updates,

@@ -604,7 +604,7 @@ qca_fiss_candidates_json <- function(candidates) {
 
 
 qca_fiss_chart <- function(
-    object, branch, model, parsimonious = NULL, resolve = NULL
+    object, branch, model, parsimonious = NULL, resolve = NULL, necessity = NULL
 ) {
     arguments <- list(
         x = object,
@@ -621,6 +621,14 @@ qca_fiss_chart <- function(
         is.element("resolve", names(formals(QCA::fissChart)))
     ) {
         arguments$resolve <- resolve
+    }
+
+    if (length(necessity)) {
+        if (!is.element("necessity", names(formals(QCA::fissChart)))) {
+            stop("Necessity markers require a QCA version with fissChart(necessity = ...).",
+                call. = FALSE)
+        }
+        arguments$necessity <- necessity
     }
 
     do.call(QCA::fissChart, arguments)
@@ -711,6 +719,12 @@ qca_fiss_plot_command <- function(
         ))
     }
 
+    if (length(chart$necessity)) {
+        literals <- vapply(chart$necessity, quote_r, character(1))
+        argument <- if (length(literals) == 1L) literals else format_call("c", literals, compact = TRUE)
+        chart_args <- c(chart_args, paste0("necessity = ", argument))
+    }
+
     plot_args <- format_call("fissChart", chart_args)
     default_labels <- as.character(chart$condition.labels %||% rownames(chart$values))
     if (!identical(as.character(labels), default_labels)) {
@@ -750,6 +764,14 @@ qca_fiss_dialog_state <- function(params) {
     }
 
     requested_title <- as.character(params$title %||% "")[[1L]]
+    necessity_input <- trimws(as.character(params$necessity %||% "")[[1L]])
+    necessity <- if (nzchar(necessity_input)) {
+        # Keep a final empty entry so an incomplete list cannot be exported.
+        entries <- strsplit(paste0(necessity_input, ",."), ",", fixed = TRUE)[[1L]]
+        trimws(entries[-length(entries)])
+    } else {
+        character(0)
+    }
 
     empty_result <- function(message = "") {
         result <- list(
@@ -879,12 +901,23 @@ qca_fiss_dialog_state <- function(params) {
         }
     }
 
-    chart <- qca_fiss_chart(
-        object,
-        branch = selected_branch,
-        model = model_index,
-        parsimonious = selected_terms
+    chart <- tryCatch(
+        qca_fiss_chart(
+            object,
+            branch = selected_branch,
+            model = model_index,
+            parsimonious = selected_terms,
+            necessity = necessity
+        ),
+        error = function(error) error
     )
+    if (inherits(chart, "error")) {
+        # Keep the selected model and its controls available for correction.
+        chart_error <- conditionMessage(chart)
+        chart <- preview
+    } else {
+        chart_error <- ""
+    }
     core_selections <- chart$parsimonious
     ambiguous <- chart$candidates[lengths(chart$candidates) > 1L]
     ambiguous_names <- names(ambiguous)
@@ -939,6 +972,7 @@ qca_fiss_dialog_state <- function(params) {
         legend,
         condition_labels
     )
+    if (nzchar(chart_error)) command <- ""
     message <- if (length(ambiguous)) {
         "Review the core term for each ambiguous configuration."
     } else {
@@ -953,15 +987,15 @@ qca_fiss_dialog_state <- function(params) {
     render_payload <- list(
         kind = "fiss",
         title = title,
-        conditions = condition_labels,
+        conditions = if (nzchar(chart_error)) character(0) else condition_labels,
         configurations = configuration_labels,
-        expressions = configurations,
+        expressions = chart$expressions %||% configurations,
         values = values,
         roles = roles,
         fit = fit,
         solutionFit = solution_fit,
         legend = legend,
-        message = ""
+        message = chart_error
     )
     fit_json <- if (length(fit)) {
         paste0("[", paste(vapply(fit, function(row) {
@@ -980,14 +1014,14 @@ qca_fiss_dialog_state <- function(params) {
         "{\"kind\":\"fiss\",\"title\":", json_str(title),
         ",\"conditions\":", json_strv(render_payload$conditions),
         ",\"configurations\":", json_strv(configuration_labels),
-        ",\"expressions\":", json_strv(configurations),
+        ",\"expressions\":", json_strv(render_payload$expressions),
         ",\"values\":", qca_string_matrix_json(values),
         ",\"roles\":", qca_string_matrix_json(roles),
         ",\"fit\":", fit_json,
         ",\"solutionFit\":{\"consistency\":", json_num(solution_fit[["consistency"]]),
         ",\"coverage\":", json_num(solution_fit[["coverage"]]), "}",
         ",\"legend\":", json_bool(legend),
-        ",\"message\":\"\"}"
+        ",\"message\":", json_str(chart_error), "}"
     )
     result <- list(
         solutionNames = solution_names,
@@ -1003,6 +1037,8 @@ qca_fiss_dialog_state <- function(params) {
         coreSelections = core_selections,
         title = title,
         legend = legend,
+        necessity = necessity_input,
+        necessityLiterals = chart$necessity,
         useLabels = use_labels,
         command = command,
         message = message,
@@ -1021,6 +1057,7 @@ qca_fiss_dialog_state <- function(params) {
         ",\"selectedCoreTerm\":", json_str(selected_core),
         ",\"coreSelections\":", qca_fiss_named_json(core_selections),
         ",\"title\":", json_str(title),
+        ",\"necessity\":", json_str(necessity_input),
         ",\"legend\":", json_bool(legend),
         ",\"useLabels\":", json_bool(use_labels),
         ",\"command\":", json_str(command),
@@ -1038,6 +1075,9 @@ qca_fiss_export_pdf <- function(params) {
     if (!isTRUE(state$ok)) return(state)
 
     selection <- state$result
+    if (nzchar(selection$renderPayload$message)) {
+        return(qca_error(selection$renderPayload$message))
+    }
     if (!nzchar(selection$selectedSolution)) {
         return(qca_error(selection$message %||% "missing-intermediate-solution"))
     }
@@ -1058,7 +1098,8 @@ qca_fiss_export_pdf <- function(params) {
             object,
             branch = selection$selectedBranch,
             model = model,
-            parsimonious = selection$coreSelections
+            parsimonious = selection$coreSelections,
+            necessity = selection$necessityLiterals
         ),
         error = function(error) error
     )

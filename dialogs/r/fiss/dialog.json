@@ -34,7 +34,8 @@
                 "elements.ambiguity_label.value": "Ambiguous configuration:",
                 "elements.core_term_label.value": "Core term:",
                 "elements.reset_button.label": "Reset",
-                "elements.labels_label.value": "use labels"
+                "elements.labels_label.value": "use labels",
+                "elements.necessity_label.value": "Necessary conditions (e.g. A, ~B)"
             },
             "de_DE": {
                 "dialog.title": "Fiss-Diagramm",
@@ -46,7 +47,8 @@
                 "elements.ambiguity_label.value": "Mehrdeutige Konfiguration:",
                 "elements.core_term_label.value": "Kernterm:",
                 "elements.reset_button.label": "Zurücksetzen",
-                "elements.labels_label.value": "Beschriftungen verwenden"
+                "elements.labels_label.value": "Beschriftungen verwenden",
+                "elements.necessity_label.value": "Notwendige Bedingungen (z. B. A, ~B)"
             },
             "fr_FR": {
                 "dialog.title": "Graphique de Fiss",
@@ -58,7 +60,8 @@
                 "elements.ambiguity_label.value": "Configuration ambiguë :",
                 "elements.core_term_label.value": "Terme central :",
                 "elements.reset_button.label": "Réinitialiser",
-                "elements.labels_label.value": "utiliser les libellés"
+                "elements.labels_label.value": "utiliser les libellés",
+                "elements.necessity_label.value": "Conditions nécessaires (ex. A, ~B)"
             },
             "pl_PL": {
                 "dialog.title": "Wykres Fissa",
@@ -70,7 +73,8 @@
                 "elements.ambiguity_label.value": "Niejednoznaczna konfiguracja:",
                 "elements.core_term_label.value": "Termin rdzeniowy:",
                 "elements.reset_button.label": "Resetuj",
-                "elements.labels_label.value": "użyj etykiet"
+                "elements.labels_label.value": "użyj etykiet",
+                "elements.necessity_label.value": "Warunki konieczne (np. A, ~B)"
             },
             "es_ES": {
                 "dialog.title": "Gráfico Fiss",
@@ -82,7 +86,8 @@
                 "elements.ambiguity_label.value": "Configuración ambigua:",
                 "elements.core_term_label.value": "Término central:",
                 "elements.reset_button.label": "Restablecer",
-                "elements.labels_label.value": "usar etiquetas"
+                "elements.labels_label.value": "usar etiquetas",
+                "elements.necessity_label.value": "Condiciones necesarias (p. ej. A, ~B)"
             },
             "ro_RO": {
                 "dialog.title": "Grafic Fiss",
@@ -94,7 +99,8 @@
                 "elements.ambiguity_label.value": "Configurație ambiguă:",
                 "elements.core_term_label.value": "Termen central:",
                 "elements.reset_button.label": "Resetează",
-                "elements.labels_label.value": "utilizează etichete"
+                "elements.labels_label.value": "utilizează etichete",
+                "elements.necessity_label.value": "Condiții necesare (ex. A, ~B)"
             },
             "el_GR": {
                 "dialog.title": "Διάγραμμα Fiss",
@@ -106,7 +112,8 @@
                 "elements.ambiguity_label.value": "Αμφίσημη διαμόρφωση:",
                 "elements.core_term_label.value": "Κεντρικός όρος:",
                 "elements.reset_button.label": "Επαναφορά",
-                "elements.labels_label.value": "χρήση ετικετών"
+                "elements.labels_label.value": "χρήση ετικετών",
+                "elements.necessity_label.value": "Αναγκαίες συνθήκες (π.χ. A, ~B)"
             }
         }
     },
@@ -322,11 +329,47 @@
             "elementIds": ""
         },
         {
+            "id": "necessity_label",
+            "type": "Label",
+            "nameid": "necessity_label",
+            "left": 20,
+            "top": 296,
+            "value": "Necessary conditions (e.g. A, ~B)",
+            "maxWidth": 220,
+            "fontSize": 12,
+            "fontColor": "#000000",
+            "align": "left",
+            "isVisible": true,
+            "isEnabled": true,
+            "lineClamp": 1,
+            "icon": "none",
+            "iconSize": 0,
+            "rotate": 0,
+            "valign": "top",
+            "elementIds": ""
+        },
+        {
+            "id": "necessity_input",
+            "type": "Input",
+            "nameid": "necessity_input",
+            "left": 20,
+            "top": 317,
+            "width": 220,
+            "height": 24,
+            "value": "",
+            "valueType": "String",
+            "borderColor": "#8c8c8c",
+            "disabledColor": "#dedede",
+            "isEnabled": true,
+            "isVisible": true,
+            "elementIds": ""
+        },
+        {
             "id": "ambiguity_label",
             "type": "Label",
             "nameid": "ambiguity_label",
             "left": 20,
-            "top": 306,
+            "top": 364,
             "value": "Ambiguous configuration:",
             "maxWidth": 220,
             "fontSize": 12,
@@ -346,7 +389,7 @@
             "type": "Select",
             "nameid": "ambiguity_select",
             "left": 20,
-            "top": 328,
+            "top": 386,
             "width": 220,
             "value": "",
             "arrowColor": "#5b855b",
@@ -360,7 +403,7 @@
             "type": "Label",
             "nameid": "core_term_label",
             "left": 20,
-            "top": 366,
+            "top": 424,
             "value": "Core term:",
             "maxWidth": 220,
             "fontSize": 12,
@@ -380,7 +423,7 @@
             "type": "Select",
             "nameid": "core_term_select",
             "left": 20,
-            "top": 388,
+            "top": 446,
             "width": 220,
             "value": "",
             "arrowColor": "#5b855b",
@@ -394,7 +437,7 @@
             "type": "Label",
             "nameid": "message_label",
             "left": 20,
-            "top": 446,
+            "top": 504,
             "value": "",
             "maxWidth": 220,
             "fontSize": 11,

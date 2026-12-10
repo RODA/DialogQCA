@@ -115,6 +115,27 @@ process.env.DIALOGFORGE_ELECTRON_PRODUCT_PATH = product;
         await toolbar.getByRole('button', { name: 'Set the plot zoom', exact: true }).filter({ hasText: '100%' }).waitFor();
         assert.equal(await toolbar.locator('.plot-dialog-window-title').count(), 0);
         await page.waitForFunction(command => document.getElementById("command")?.dataset.consoleSyntaxValue === command, expectedCommand);
+
+        const necessity = dialog.locator('[data-control-name="necessity_input"] textarea');
+        assert.equal(await necessity.inputValue(), '');
+        await necessity.fill('LIT');
+        const squares = svg.locator('rect[fill="currentColor"]');
+        const needsQcaUpdate = dialog.getByText('Necessity markers require a QCA version with fissChart(necessity = ...).', { exact: true });
+        await squares.first().or(needsQcaUpdate).waitFor();
+        if (await squares.count()) {
+            assert.equal(await squares.count(), 2);
+            await page.waitForFunction(() => {
+                return document.querySelector('#command').dataset.consoleSyntaxValue.includes('necessity = "LIT"');
+            });
+            await necessity.fill('~LIT');
+            await dialog.getByText(/~LIT conflicts with configuration/).waitFor();
+            assert(await toolbar.getByRole('button', { name: 'Save chart' }).isDisabled());
+        }
+        await reset.click();
+        await svg.waitFor();
+        assert.equal(await necessity.inputValue(), '');
+        assert.equal(await squares.count(), 0);
+        await page.waitForFunction(command => document.getElementById("command")?.dataset.consoleSyntaxValue === command, expectedCommand);
         await dialog.close();
 
         // Start a second chart from a truth table whose own default uses labels.

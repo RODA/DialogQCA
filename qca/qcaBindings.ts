@@ -54,6 +54,7 @@ export interface QcaXYPlotPreviewRequest {
 
 
 export interface QcaFissDialogRequest {
+    necessity?: string;
     solutionName?: string;
     branch?: string;
     model?: string;
@@ -170,6 +171,7 @@ export const createQcaRuntimeBindings = function(executor: QcaRuntimeExecutor): 
                 coreSelections: request.coreSelections,
                 title: request.title,
                 legend: request.legend,
+                necessity: request.necessity,
                 useLabels: request.useLabels
             })));
         },
@@ -182,6 +184,7 @@ export const createQcaRuntimeBindings = function(executor: QcaRuntimeExecutor): 
                 coreSelections: request.coreSelections,
                 title: request.title,
                 legend: request.legend,
+                necessity: request.necessity,
                 useLabels: request.useLabels
             })));
 

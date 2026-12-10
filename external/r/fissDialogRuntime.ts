@@ -115,6 +115,7 @@ export const createFissDialogRuntime = function(options: {
     let automaticTitle = true;
     let labelsOverride: boolean | undefined;
     let applyingLabels = false;
+    let currentSolution = "";
     const apply = function(
         source: Record<string, unknown>,
         state: QcaFissDialogState,
@@ -191,6 +192,7 @@ export const createFissDialogRuntime = function(options: {
                             coreSelections: state.coreSelections,
                             title: state.title,
                             legend: state.legend,
+                            necessity: state.necessity,
                             useLabels: state.useLabels
                         }
                     ));
@@ -218,6 +220,9 @@ export const createFissDialogRuntime = function(options: {
             labelsOverride = options.api.isChecked?.(asString(source.labelsCheckbox)) === true;
         }
         const solutionName = selected(source.solutionSelect);
+        if (eventName === "solution" && currentSolution && solutionName !== currentSolution) {
+            options.api.setValue?.(asString(source.necessityInput), "");
+        }
         const generation = synchronizationGeneration + 1;
         synchronizationGeneration = generation;
         const state = normalizeQcaFissDialogState(await options.invoke(
@@ -230,12 +235,14 @@ export const createFissDialogRuntime = function(options: {
                 coreSelections: asPayloadRecord(source.coreSelections),
                 title: automaticTitle ? "" : value(source.titleInput),
                 legend: options.api.isChecked?.(asString(source.legendCheckbox)) === true,
+                necessity: value(source.necessityInput),
                 useLabels: labelsOverride
             }
         ));
 
         if (generation === synchronizationGeneration) {
             if (state.selectedSolution !== solutionName) labelsOverride = undefined;
+            currentSolution = state.selectedSolution;
             apply(source, state, {
                 preserveTitle: !automaticTitle
             });

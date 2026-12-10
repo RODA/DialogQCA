@@ -30,6 +30,7 @@ export interface QcaFissRenderPayload {
 
 
 export interface QcaFissDialogState {
+    necessity: string;
     solutionNames: string[];
     selectedSolution: string;
     branches: string[];
@@ -161,6 +162,7 @@ export const normalizeQcaFissDialogState = function(value: unknown): QcaFissDial
 
     return {
         solutionNames: asStrings(source.solutionNames),
+        necessity: asText(source.necessity),
         selectedSolution: asText(source.selectedSolution),
         branches: asStrings(source.branches),
         selectedBranch: asText(source.selectedBranch),

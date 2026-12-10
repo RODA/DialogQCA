@@ -59,6 +59,61 @@ tryCatch({
     verify_title("iLF", iLF, TRUE, "Configurations for SURV",
         title = "Configurations for SURV")
     verify_title("iLF", iLF, FALSE, "My title", title = "My title")
+
+    necessity_request <- list(solutionName = "iLF", necessity = "LIT, ~IND", legend = TRUE)
+    necessity_state <- qca_fiss_dialog_state(necessity_request)$result
+    if (is.element("necessity", names(formals(fissChart)))) {
+        requested <- fissChart(iLF, necessity = c("LIT", "~IND"))
+        expression <- parse(text = necessity_state$command)[[1L]]
+        generated_chart <- eval(expression[[2L]])
+        stopifnot(
+            all(requested$values["LIT", ] == "1"),
+            all(requested$values["IND", ] == "0"),
+            all(requested$roles[c("LIT", "IND"), ] == "necessary"),
+            identical(generated_chart$values, requested$values),
+            identical(generated_chart$roles, requested$roles),
+            identical(generated_chart$fit, requested$fit)
+        )
+
+        # Independent fit calculation for the recipes shown after adding ~IND.
+        recipes <- data.frame(
+            first = pmin(LF$DEV, LF$URB, LF$LIT, 1 - LF$IND, LF$STB),
+            second = pmin(LF$DEV, LF$LIT, 1 - LF$IND, LF$STB)
+        )
+        outcome_memberships <- LF$SURV
+        reference <- pof(recipes, outcome_memberships, relation = "sufficiency")
+        combined <- pmax(recipes$first, recipes$second)
+        solution <- pof(combined, outcome_memberships, relation = "sufficiency")$incl.cov
+        equal_fit <- function(actual, expected) {
+            isTRUE(all.equal(unname(as.matrix(actual)), unname(as.matrix(expected))))
+        }
+        stopifnot(
+            equal_fit(requested$fit, reference$incl.cov),
+            equal_fit(requested$solution.fit, solution[, names(requested$solution.fit)])
+        )
+        grob <- eval(expression)
+        squares <- Filter(function(g) inherits(g, "rect"), grob$children)
+        stopifnot(
+            length(squares) == 6L,
+            sum(vapply(squares, function(g) identical(g$gp$fill, "black"), logical(1))) == 3L,
+            all(c("Presence necessary", "Absence necessary") %in% text_labels(grob))
+        )
+        exported <- qca_fiss_export_pdf(necessity_request)
+        stopifnot(exported$ok, startsWith(exported$result$dataHex, "25504446"))
+
+        opposing <- list(solutionName = "iLF", necessity = "~LIT")
+        bad <- qca_fiss_dialog_state(opposing)$result
+        stopifnot(
+            identical(bad$command, ""),
+            grepl("conflicts", bad$renderPayload$message),
+            !qca_fiss_export_pdf(opposing)$ok
+        )
+    } else {
+        stopifnot(
+            identical(necessity_state$command, ""),
+            grepl("require a QCA version", necessity_state$renderPayload$message, fixed = TRUE)
+        )
+    }
     # The negative outcome has its own label, rather than a negated positive label.
     ttCollapse <- truthTable(LF, ~SURV, incl.cut = 0.8)
     iCollapse <- minimize(ttCollapse, include = "?", details = TRUE,
@@ -130,6 +185,13 @@ tryCatch({
         "Configurations for JSR", FALSE, rownames(chart$values))
     stopifnot(grepl("    parsimonious = c(", command, fixed = TRUE))
     data(d.represent)
+    if (is.element("necessity", names(formals(fissChart)))) {
+        ttNoWNP <- truthTable(d.represent, ~WNP, incl.cut = 0.8)
+        iNoWNP <- minimize(ttNoWNP, include = "?", dir.exp = "0,0,0,0,0")
+        noWNP <- fissChart(iNoWNP, branch = 1, model = 1, resolve = "first",
+            necessity = "~WS")
+        stopifnot(all(noWNP$values["WS", ] == "0"), noWNP$necessity.fit["~WS", "inclN"] == 1)
+    }
     iRepresent <- minimize(d.represent, outcome = "WNP", include = "?",
         dir.exp = "0,0,0,0,0", details = TRUE)
     chart <- fissChart(iRepresent, branch = "C1P1", model = 1, resolve = "first")
