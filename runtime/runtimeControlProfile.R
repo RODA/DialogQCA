@@ -408,6 +408,87 @@ qca_truth_table_json <- function(item) {
 }
 
 
+# Development snapshots with and without multi-value support share a version.
+qca_has_multivalue_induction <- local({
+    supported <- NULL
+    function() {
+        if (is.null(supported)) {
+            supported <<- tryCatch({
+                QCA::analyticInduction(data.frame(M = 2L, Y = 1L), "Y", "M[2]")
+                TRUE
+            }, error = function(e) FALSE)
+        }
+        supported
+    }
+})
+
+qca_analytic_condition_domains <- function(params) {
+    dataset <- qca_dataset(params$name)
+    if (!dataset$ok) return(dataset)
+    levels <- lapply(dataset$value, function(column) {
+        if (!is.numeric(column) || !is.null(dim(column))) return(numeric())
+        values <- unique(column[is.finite(column)])
+        if (!length(values) || any(values < 0)) return(numeric())
+        if (any(values != floor(values))) {
+            if (all(values <= 1)) return(c(0, 1))
+            return(numeric())
+        }
+        if (length(values) > 20L) return(numeric())
+        sort(values)
+    })
+    levels <- levels[lengths(levels) > 0L]
+    multi_value <- vapply(levels, function(codes) max(codes) > 1, logical(1))
+    if (any(multi_value) && !qca_has_multivalue_induction()) {
+        levels <- levels[!multi_value]
+    }
+    outcomes <- names(Filter(function(x) {
+        is.numeric(x) && is.null(dim(x)) && length(x) > 0L &&
+            all(is.finite(x) & x >= 0 & x <= 1)
+    }, dataset$value))
+    arguments <- names(formals(QCA::analyticInduction))
+    case_reporting <- is.element("show.cases", arguments)
+    can_exclude <- is.element("exclude", arguments)
+    can_review <- is.element("preview", arguments)
+    result <- list(names = names(levels), levels = unname(levels), outcomes = outcomes,
+        caseReporting = case_reporting, canExclude = can_exclude, canReview = can_review)
+    levels_json <- paste(vapply(levels, qca_numeric_json, character(1)), collapse = ",")
+    json <- paste0('{"names":', json_strv(names(levels)),
+        ',"levels":[', levels_json, '],"outcomes":', json_strv(outcomes),
+        ',"caseReporting":', json_bool(case_reporting), ',"canExclude":', json_bool(can_exclude),
+        ',"canReview":', json_bool(can_review), '}')
+    list(ok = TRUE, result = result, result_json = json)
+}
+
+
+qca_analytic_configurations <- function(params) {
+    review <- tryCatch({
+        command <- str2lang(params$code)
+        if (!is.call(command) || !identical(command[[1L]], quote(analyticInduction)) ||
+            !isTRUE(command$preview)) {
+            stop("Expected an analyticInduction configuration preview.")
+        }
+        command[[1L]] <- quote(QCA::analyticInduction)
+        eval(command, .GlobalEnv)
+    }, error = function(error) error)
+    if (inherits(review, "error")) return(qca_error(conditionMessage(review)))
+
+    minimum <- command$n.cut %||% 1L
+    observed <- asplit(review$configurations, 1L)
+    coded <- asplit(review$coded, 1L)
+    conditions <- colnames(review$configurations)
+    json <- paste0('{"conditions":', json_strv(conditions),
+        ',"observed":', qca_string_matrix_json(observed),
+        ',"coded":', qca_string_matrix_json(coded),
+        ',"frequency":', qca_numeric_json(review$frequency),
+        ',"cumulative":', qca_numeric_json(review$cumulative),
+        ',"exclude":', qca_numeric_json(review$exclude),
+        ',"minimum":', json_num(minimum), '}')
+    list(ok = TRUE, result = list(conditions = conditions, observed = unname(observed),
+        coded = unname(coded), frequency = review$frequency, cumulative = review$cumulative,
+        exclude = review$exclude, minimum = minimum), result_json = json)
+}
+
+
 qca_truth_tables <- function() {
     object_names <- tryCatch(
         ls(envir = .GlobalEnv),
@@ -1036,6 +1117,8 @@ qca_fiss_export_pdf <- function(params) {
 
 runtime_dispatch_product_method <- function(method, params) {
     switch(method,
+        "workspace.analytic_configurations" = qca_analytic_configurations(params),
+        "workspace.analytic_condition_domains" = qca_analytic_condition_domains(params),
         "workspace.qca_truth_tables" = qca_truth_tables(),
         "workspace.dataset_calibrate_thresholds" = qca_calibration_thresholds(params),
         "workspace.dataset_calibrate_preview" = qca_calibration_preview(params),

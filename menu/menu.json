@@ -52,6 +52,14 @@
                 "type": "product-dialog",
                 "dialog": "minimize",
                 "capability": "qca.dialog.minimize"
+            },
+            {
+                "id": "QcaAnalyticInduction",
+                "labelKey": "menu.root.analyze.analytic_induction",
+                "label": "Analytic induction",
+                "type": "product-dialog",
+                "dialog": "analyticInduction",
+                "capability": "qca.dialog.analyticInduction"
             }
         ]
     },

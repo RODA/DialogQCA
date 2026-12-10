@@ -88,6 +88,10 @@
         "name": "DialogQCA",
         "appId": "org.roda.dialogqca",
         "dialogAvailability": {
+            "analyticInduction": {
+                "development": true,
+                "release": false
+            },
             "fiss": {
                 "development": true,
                 "release": false

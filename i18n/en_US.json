@@ -129,6 +129,7 @@
   "menu.qca.packages.updateRequired": "Update development versions",
   "menu.root.data.calibrate": "Calibrate",
   "menu.root.data.recode": "Recode conditions",
+  "menu.root.analyze.analytic_induction": "Analytic induction",
   "menu.root.analyze.minimize": "Minimize",
   "menu.root.graphs": "Graphs",
   "menu.root.analyze.truthtable": "Truth table",

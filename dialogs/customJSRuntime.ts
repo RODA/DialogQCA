@@ -2,6 +2,7 @@ import type {
     ProfileCustomJSApi,
     ProfileCustomJSContext
 } from "dialogforge/shared/dialog-runtime/renderer/modules/profileCustomJSApi";
+import { selectConfigurationExclusions } from "../external/r/configurationReview";
 import {
     createCalibrateDialogRuntime
 } from "../external/r/calibrateDialogRuntime";
@@ -54,6 +55,19 @@ const registerRuntimeProxyCalls = function(options: {
     if (!register) {
         return;
     }
+
+    register(QCA_EXTERNAL_CALLS.ANALYTIC_CONDITION_DOMAINS, parameters =>
+        options.invoke(QCA_EXTERNAL_CALLS.ANALYTIC_CONDITION_DOMAINS, asPayloadRecord(parameters))
+    );
+    register(QCA_EXTERNAL_CALLS.ANALYTIC_CONFIGURATIONS, parameters =>
+        options.invoke(QCA_EXTERNAL_CALLS.ANALYTIC_CONFIGURATIONS, asPayloadRecord(parameters))
+    );
+    register(QCA_EXTERNAL_CALLS.SELECT_CONFIGURATION_EXCLUSIONS, parameters =>
+        selectConfigurationExclusions(options.api.getElementNode?.("b_review"), asPayloadRecord(parameters))
+    );
+    register(QCA_EXTERNAL_CALLS.REMEMBER_ANALYTIC_SELECTIONS, parameters =>
+        options.invoke(QCA_EXTERNAL_CALLS.REMEMBER_ANALYTIC_SELECTIONS, asPayloadRecord(parameters))
+    );
 
     register(QCA_EXTERNAL_CALLS.GET_CALIBRATE_THRESHOLDS, async (parameters) => {
         const payload = asPayloadRecord(parameters);

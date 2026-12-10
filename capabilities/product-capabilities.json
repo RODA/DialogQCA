@@ -39,6 +39,19 @@
         "rPackages": ["QCA"]
     },
     {
+        "capability": "qca.dialog.analyticInduction",
+        "label": "Analytic induction dialog",
+        "requiredRuntime": [
+            "commands.visible",
+            "commands.invisible",
+            "workspace.activeDataset",
+            "tabular.schema",
+            "tabular.read",
+            "dependencies.packages"
+        ],
+        "rPackages": ["QCA"]
+    },
+    {
         "capability": "qca.dialog.incoherent",
         "label": "Incoherent configurations dialog",
         "requiredRuntime": [

@@ -73,6 +73,8 @@ export interface QcaFissPdfExport {
 
 
 export interface QcaRuntimeBindings {
+    analyticConfigurations: (code: string) => Promise<Record<string, unknown>>;
+    analyticConditionDomains: (dataset: string) => Promise<Record<string, unknown>>;
     listTruthTables: () => Promise<Record<string, unknown>[]>;
     getCalibrateThresholds: (request: QcaCalibrateThresholdRequest) => Promise<Record<string, unknown>>;
     getCalibratePreview: (request: QcaCalibratePreviewRequest) => Promise<Record<string, unknown>>;
@@ -116,6 +118,12 @@ const readRuntimeMethodValue = function(result: RuntimeExtensionMethodResult): u
 
 export const createQcaRuntimeBindings = function(executor: QcaRuntimeExecutor): QcaRuntimeBindings {
     return {
+        analyticConfigurations: async function(code) {
+            return asObject(parseRuntimePayload(await executor.execute("workspace.analytic_configurations", { code })));
+        },
+        analyticConditionDomains: async function(dataset) {
+            return asObject(parseRuntimePayload(await executor.execute("workspace.analytic_condition_domains", { name: dataset })));
+        },
         listTruthTables: async function(): Promise<Record<string, unknown>[]> {
             const result = parseRuntimePayload(await executor.execute("workspace.qca_truth_tables", {}));
 

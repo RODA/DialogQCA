@@ -45,11 +45,13 @@ Installers, update metadata, and other release artifacts are written under
 `build/output/`.
 
 Desktop dialog availability is controlled by `package.json > product.dialogAvailability`.
-Fiss is enabled for development (`npm start`) and disabled for release packages
-(`npm run build`), including Intel and Windows/Linux builds. To include it in a
-later release, change `product.dialogAvailability.fiss.release` to `true`.
-Packaging filters the staged menu and dialog registry; the source registrations
-and implementation remain available for development. Browser builds are unchanged.
+Fiss chart and Analytic induction are enabled for development (`npm start`) and
+disabled for desktop release packages (`npm run build`) on all platforms.
+Once a released QCA package exports `analyticInduction()`, the dialog can be
+enabled for desktop releases by setting `product.dialogAvailability.analyticInduction.release`
+to `true`. Fiss has its own `product.dialogAvailability.fiss.release` setting.
+Desktop packaging filters the staged menu and dialog registry. Browser builds
+use the source registrations.
 
 Developer ID macOS signing is opt-in with `npm run build -- --sign` when the
 caller has a valid signing identity. Without `--sign`, macOS artifacts are

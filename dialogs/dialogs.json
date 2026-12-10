@@ -79,6 +79,21 @@
         ]
     },
     {
+        "id": "analyticInduction",
+        "label": "Analytic induction",
+        "owner": "products/DialogQCA",
+        "targetHome": "products/DialogQCA/dialogs/r/analyticInduction/",
+        "sourceFile": "r/analyticInduction/dialog.json",
+        "status": "source-imported",
+        "replacement": "Run through the DialogCreator-compatible DialogForge dialog runtime.",
+        "rPackages": [
+            {
+                "name": "QCA",
+                "minimumVersion": "3.25.7"
+            }
+        ]
+    },
+    {
         "id": "xyplot",
         "label": "XY plot",
         "owner": "products/DialogQCA",

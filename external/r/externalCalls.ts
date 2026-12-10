@@ -4,6 +4,10 @@ import type {
 
 
 export const QCA_EXTERNAL_CALLS = Object.freeze({
+    ANALYTIC_CONDITION_DOMAINS: "qca.analyticConditionDomains",
+    ANALYTIC_CONFIGURATIONS: "qca.analyticConfigurations",
+    SELECT_CONFIGURATION_EXCLUSIONS: "qca.selectConfigurationExclusions",
+    REMEMBER_ANALYTIC_SELECTIONS: "qca.rememberAnalyticSelections",
     GET_TRUTH_TABLE_OPTIONS: "qca.getTruthTableOptions",
     LIST_TRUTH_TABLES: "qca.listTruthTables",
     GET_CALIBRATE_THRESHOLDS: "qca.getCalibrateThresholds",

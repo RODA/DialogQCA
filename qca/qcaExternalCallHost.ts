@@ -31,6 +31,9 @@ export interface QcaExternalCallResult {
 
 
 const implementedCalls = new Set([
+    "qca.analyticConditionDomains",
+    "qca.analyticConfigurations",
+    "qca.rememberAnalyticSelections",
     "qca.listTruthTables",
     "qca.getCalibrateThresholds",
     "qca.getCalibratePreview",
@@ -134,12 +137,29 @@ const truthTablesFromValue = function(value: unknown): QcaTruthTableEntry[] {
 
 
 export const createQcaExternalCallHost = function(bindings: QcaRuntimeBindings) {
+    const analyticSelections = new Map<string, Record<string, unknown>>();
     return {
         supports: function(name: string): boolean {
             return implementedCalls.has(name);
         },
         call: async function(name: string, parameters: Record<string, unknown> = {}): Promise<QcaExternalCallResult> {
             try {
+                if (name === "qca.analyticConditionDomains") {
+                    const dataset = String(parameters.dataset || "");
+                    const domains = await bindings.analyticConditionDomains(dataset);
+                    return ok(name, { ...domains, selection: analyticSelections.get(dataset) });
+                }
+                if (name === "qca.analyticConfigurations") {
+                    return ok(name, await bindings.analyticConfigurations(String(parameters.code || "")));
+                }
+                if (name === "qca.rememberAnalyticSelections") {
+                    if (parameters.reset === true) {
+                        analyticSelections.clear();
+                    } else if (typeof parameters.dataset === "string" && parameters.dataset) {
+                        analyticSelections.set(parameters.dataset, getObject(parameters.selection));
+                    }
+                    return ok(name, null);
+                }
                 if (name === "qca.listTruthTables") {
                     return ok(name, await bindings.listTruthTables());
                 }

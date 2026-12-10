@@ -129,6 +129,7 @@
   "menu.qca.packages.updateRequired": "Actualizează versiunile de dezvoltare",
   "menu.root.data.calibrate": "Calibrare",
   "menu.root.data.recode": "Recodificare condiții",
+  "menu.root.analyze.analytic_induction": "Inducție analitică",
   "menu.root.analyze.minimize": "Minimizare",
   "menu.root.graphs": "Grafice",
   "menu.root.analyze.truthtable": "Tabelă de adevăr",

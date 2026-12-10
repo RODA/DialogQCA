@@ -129,6 +129,7 @@
   "menu.qca.packages.updateRequired": "Ενημέρωση εκδόσεων ανάπτυξης",
   "menu.root.data.calibrate": "Βαθμονόμηση",
   "menu.root.data.recode": "Επανακωδικοποίηση συνθηκών",
+  "menu.root.analyze.analytic_induction": "Αναλυτική επαγωγή",
   "menu.root.analyze.minimize": "Ελαχιστοποίηση",
   "menu.root.graphs": "Γραφήματα",
   "menu.root.analyze.truthtable": "Πίνακας αλήθειας",

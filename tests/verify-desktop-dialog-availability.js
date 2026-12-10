@@ -12,7 +12,7 @@ const { findMainWindowPage } = require(path.join(dialogForgeRoot, "tests/electro
 const productRoot = path.resolve(__dirname, "..");
 const sourceFiles = ["package.json", "menu/menu.json", "dialogs/dialogs.json"];
 const originalSources = sourceFiles.map((file) => fs.readFileSync(path.join(productRoot, file), "utf8"));
-const expected = JSON.parse(originalSources[0]).product.dialogAvailability.fiss;
+const availability = JSON.parse(originalSources[0]).product.dialogAvailability;
 
 const runNode = function(args, env) {
     const result = spawnSync(process.execPath, args, {
@@ -26,9 +26,12 @@ const runNode = function(args, env) {
     assert.equal(result.status, 0, `Command failed: ${args.join(" ")}`);
 };
 
-async function inspectDesktop(stagedRoot, distRoot, fissAvailable) {
+async function inspectDesktop(stagedRoot, distRoot, profile) {
+    const fissAvailable = availability.fiss[profile];
+    const inductionAvailable = availability.analyticInduction[profile];
     const registry = JSON.parse(fs.readFileSync(path.join(stagedRoot, "dialogs/dialogs.json"), "utf8"));
     assert.equal(registry.some((dialog) => dialog.id === "fiss"), fissAvailable);
+    assert.equal(registry.some((dialog) => dialog.id === "analyticInduction"), inductionAvailable);
     assert(registry.some((dialog) => dialog.id === "venn"));
     const userData = fs.mkdtempSync(path.join(os.tmpdir(), "dialog-profile-user-"));
     const app = await _electron.launch({
@@ -39,7 +42,7 @@ async function inspectDesktop(stagedRoot, distRoot, fissAvailable) {
         env: { ...process.env, DIALOGFORGE_TEST_USER_DATA_PATH: userData }
     });
     try {
-        console.log(`Inspecting desktop profile: Fiss=${fissAvailable}`);
+        console.log(`Inspecting ${profile} desktop profile: Fiss=${fissAvailable}, Analytic induction=${inductionAvailable}`);
         const page = await findMainWindowPage(app);
         page.setDefaultTimeout(30000);
         await page.waitForFunction(() => {
@@ -51,11 +54,12 @@ async function inspectDesktop(stagedRoot, distRoot, fissAvailable) {
             const application = Menu.getApplicationMenu();
             return {
                 fiss: Boolean(application.getMenuItemById("QcaFiss")),
+                analyticInduction: Boolean(application.getMenuItemById("QcaAnalyticInduction")),
                 venn: Boolean(application.getMenuItemById("QcaVenn")),
                 xyplot: Boolean(application.getMenuItemById("QcaXyPlot"))
             };
         });
-        assert.deepEqual(menu, { fiss: fissAvailable, venn: true, xyplot: true });
+        assert.deepEqual(menu, { fiss: fissAvailable, analyticInduction: inductionAvailable, venn: true, xyplot: true });
         const opened = app.waitForEvent("window");
         await app.evaluate(({ Menu }, id) => {
             const item = Menu.getApplicationMenu().getMenuItemById(id);
@@ -100,10 +104,10 @@ async function main() {
         const args = [packagingScript, "--product-path", productRoot, "--stage-only"];
         // Ordinary start/dev staging defaults to development without an override.
         runNode(args, env);
-        await inspectDesktop(path.join(distRoot, "product"), distRoot, expected.development);
+        await inspectDesktop(path.join(distRoot, "product"), distRoot, "development");
         // Preview release filtering through the real packager without signing an installer.
         runNode([...args, "--profile", "release"], env);
-        await inspectDesktop(path.join(distRoot, "product"), distRoot, expected.release);
+        await inspectDesktop(path.join(distRoot, "product"), distRoot, "release");
         const rejected = spawnSync(process.execPath, [
             packagingScript, "--product-path", productRoot, "--profile", "development"
         ], { cwd: dialogForgeRoot, env, encoding: "utf8" });
@@ -112,7 +116,7 @@ async function main() {
         for (const [index, file] of sourceFiles.entries()) {
             assert.equal(fs.readFileSync(path.join(productRoot, file), "utf8"), originalSources[index]);
         }
-        console.log(`PASS desktop availability: development Fiss=${expected.development}, release Fiss=${expected.release}; source registrations preserved`);
+        console.log("PASS desktop menu and registry availability for Fiss and Analytic induction in both profiles.");
     } finally {
         fs.rmSync(distRoot, { recursive: true, force: true });
     }
