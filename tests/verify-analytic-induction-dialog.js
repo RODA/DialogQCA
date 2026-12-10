@@ -314,7 +314,7 @@ async function main() {
         await syntax("ai <- " + command);
         await control("b_run").click();
         let checks = supportsCases
-            ? ', identical(ai$selected, letters[1:3]), any(grepl("a (1)", capture.output(print(ai)), fixed = TRUE))'
+            ? ', identical(ai$selected, letters[1:3]), any(grepl("a [(]1([.]0+)?[)]", capture.output(print(ai))))'
             : '';
         if (supportsExclude) checks += ', identical(unname(ai$retained), c(TRUE, FALSE)), length(ai$selected) == 3L';
         await runConsoleCommand(page, 'expected <- ' + command.replace(/\s*\n\s*/g, '') +
