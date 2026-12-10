@@ -145,7 +145,9 @@ jobs:
             echo "The macOS DMG, updater ZIP, blockmap, and architecture-specific *-mac.yml must all exist before release upload."
             exit 1
           fi
+          node product/scripts/intel-release-source.js product/build/output
           assets=("${dmgs[@]}" "${zips[@]}" "${blockmaps[@]}" "${latest_files[@]}")
+          assets+=(product/build/output/DialogQCA-intel-source.json)
 
           if [ "$OVERWRITE_RELEASE_ASSETS" = "true" ]; then
             while IFS= read -r asset; do

@@ -3,6 +3,7 @@
 
 const path = require("path");
 const { spawnSync } = require("child_process");
+const { cleanPublishedRun } = require("./intel-release-source");
 
 const {
     projectRoot,
@@ -156,7 +157,17 @@ const main = function() {
     }
 
     removePublishedMacArtifacts();
-    upload([...dmgPaths, ...updatePaths]);
+    const uploaded = [...dmgPaths, ...updatePaths];
+    upload(uploaded);
+    if (process.platform === "darwin" && !allowUnstapled) {
+        cleanPublishedRun({
+            repo: "RODA/DialogQCA",
+            releaseRepo: targetRepo,
+            releaseTag: targetTag,
+            uploaded,
+            appName: details.name + ".app"
+        });
+    }
 };
 
 try {
