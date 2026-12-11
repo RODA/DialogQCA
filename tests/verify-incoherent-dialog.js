@@ -7,7 +7,7 @@ const path = require("node:path");
 const { dialogForgeRoot: forge } = require("./dialogforge");
 const product = path.resolve(__dirname, "..");
 const { _electron } = require(path.join(forge, "node_modules/playwright"));
-const { productLaunchArgs, findMainWindowPage } = require(path.join(forge, "tests/electron/product-launch"));
+const { productLaunchArgs, findMainWindowPage, closeTestApplication } = require(path.join(forge, "tests/electron/product-launch"));
 const { runConsoleCommand } = require(path.join(forge, "tests/support/console-interactions"));
 
 async function main() {
@@ -81,6 +81,7 @@ async function main() {
         await page.waitForFunction(() => document.getElementById("command")?.dataset.consoleSyntaxValue?.trim() === 'findRows(obj = ttNew, expression = "DEV*URB", type = 1)');
         assert.deepEqual(errors, []);
         await dialog.screenshot({ path: path.join(os.tmpdir(), "incoherent-native-verified.png") });
+        await dialog.close();
         console.log("PASS native: ttLF detected, selected and run; assigned result equals QCA::findRows; Reset discovers current truth tables.");
     } catch (error) {
         console.error("Rendered errors:", errors);
@@ -88,7 +89,7 @@ async function main() {
         if (dialog && !dialog.isClosed()) await dialog.screenshot({ path: path.join(os.tmpdir(), "incoherent-native-failure.png") });
         throw error;
     } finally {
-        await app.close();
+        await closeTestApplication(app, 10000);
     }
 }
 

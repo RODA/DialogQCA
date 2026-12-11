@@ -8,6 +8,7 @@ const { dialogForgeRoot } = require("./dialogforge");
 const { chromium, _electron } = require(path.join(dialogForgeRoot, "node_modules/playwright"));
 const { runConsoleCommand } = require(path.join(dialogForgeRoot, "tests/support/console-interactions"));
 const { openMenuItem } = require(path.join(dialogForgeRoot, "tests/support/menu-interactions"));
+const { productLaunchArgs, findMainWindowPage, closeTestApplication } = require(path.join(dialogForgeRoot, "tests/electron/product-launch"));
 const productRoot = path.resolve(__dirname, "..");
 const browserMode = process.argv.includes("--web");
 
@@ -224,7 +225,6 @@ async function main() {
         } else {
             process.chdir(dialogForgeRoot);
             process.env.DIALOGFORGE_ELECTRON_PRODUCT_PATH = productRoot;
-            const { productLaunchArgs, findMainWindowPage } = require(path.join(dialogForgeRoot, "tests/electron/product-launch"));
             app = await _electron.launch({
                 executablePath: require(path.join(dialogForgeRoot, "node_modules/electron")),
                 args: productLaunchArgs(path.join(dialogForgeRoot, "dist/scripts/electron-main.js")),
@@ -285,12 +285,13 @@ async function main() {
         await exerciseDialog(dialog, resize, copySize);
         assert.deepEqual(errors, [], "Unexpected rendered errors");
         await (browserMode ? mainPage : dialog).screenshot({ path: path.join(os.tmpdir(), `venn-${browserMode ? "browser" : "native"}.png`) });
+        if (app) await dialog.close();
         console.log(`PASS ${browserMode ? "browser" : "native"}: Venn toolbar, square frame, case-region hover, custom controls, copy, zoom and resize`);
     } catch (error) {
         if (mainPage && !mainPage.isClosed()) await mainPage.screenshot({ path: path.join(os.tmpdir(), "venn-failure.png") });
         throw error;
     } finally {
-        if (app) await app.close();
+        if (app) await closeTestApplication(app, 10000);
         if (browser) await browser.close();
         if (server) await new Promise((resolve) => server.close(resolve));
     }
