@@ -9,13 +9,14 @@ const { chromium, _electron } = require(path.join(forge, "node_modules/playwrigh
 const { expect } = require(path.join(forge, "node_modules/playwright/test"));
 const { runConsoleCommand } = require(path.join(forge, "tests/support/console-interactions"));
 const { openMenuItem } = require(path.join(forge, "tests/support/menu-interactions"));
-const { productLaunchArgs, findMainWindowPage } = require(path.join(forge, "tests/electron/product-launch"));
+const { productLaunchArgs, findMainWindowPage, closeTestApplication } = require(path.join(forge, "tests/electron/product-launch"));
 const product = path.resolve(__dirname, "..");
 
 async function verify(page, openDialog) {
     await page.getByText("To cite package QCA in publications, please use:", { exact: false }).waitFor();
     await runConsoleCommand(page, "data(LF)");
     await runConsoleCommand(page, 'ttLF <- truthTable(LF, SURV, incl.cut = 0.8, show.cases = TRUE, sort.by = "incl")');
+    console.log("Opening Minimize with the original truth table.");
     let dialog = await openDialog();
     const field = name => dialog.locator(`[data-control-name="${name}"] textarea`);
     const checkbox = name => dialog.locator(`[data-control-name="${name}"] [role="checkbox"]`);
@@ -84,6 +85,7 @@ async function verify(page, openDialog) {
 
     if (!process.argv.includes("--web")) {
         // The native console can replace the object while its dialog stays open.
+        console.log("Replacing the truth table while Minimize is open.");
         await runConsoleCommand(page, 'ttLF <- truthTable(LF, "~SURV", incl.cut = 0.85)');
         await items("c_outcome").filter({ hasText: "~SURV" }).waitFor();
         await verifyOptions(["0.85", "", "0", "1"], [false, false, false], ["~SURV"], allConditions);
@@ -161,7 +163,7 @@ async function main() {
             });
             const page = await findMainWindowPage(app);
             await verify(page, async () => {
-                const opened = app.waitForEvent("window");
+                const opened = app.waitForEvent("window", { timeout: 30000 });
                 await app.evaluate(({ Menu }) => Menu.getApplicationMenu().getMenuItemById("QcaMinimize").click());
                 return await opened;
             });
@@ -169,7 +171,7 @@ async function main() {
         console.log("PASS Minimize displays the selected truth table options and runs the matching R command.");
     } finally {
         if (browser) await browser.close();
-        if (app) await app.close();
+        if (app) await closeTestApplication(app, 10000);
         if (server) await new Promise(resolve => server.close(resolve));
     }
 }

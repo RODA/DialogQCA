@@ -38,14 +38,19 @@ const shouldTestDialog = function(dialogId, exportName) {
     throw new Error(message);
 };
 
-const run = function(command, args, cwd) {
+const run = function(command, args, cwd, timeout) {
     const result = spawnSync(command, args, {
         cwd,
         env: process.env,
-        stdio: "inherit"
+        stdio: "inherit",
+        timeout,
+        killSignal: "SIGKILL"
     });
 
     if (result.error) {
+        if (result.error.code === "ETIMEDOUT") {
+            throw new Error(`${path.basename(args[0])} did not finish within ${timeout / 1000} seconds.`);
+        }
         throw result.error;
     }
     if (result.status !== 0) {
@@ -62,7 +67,10 @@ if (testFiss && process.argv.includes("--with-fiss-commands")) {
 
 // Always compile and stage current sources; an old dist must not certify a fix.
 run(process.execPath, [path.join(dialogForgeRoot, "scripts/build-desktop.js")], dialogForgeRoot);
-const runDialogTest = script => run(process.execPath, [path.join(productRoot, script)], productRoot);
+const runDialogTest = function(script) {
+    console.log(`Running ${script}`);
+    run(process.execPath, [path.join(productRoot, script)], productRoot, 180000);
+};
 runDialogTest("tests/electron/verify-DialogQCA-dialog-window.js");
 runDialogTest("tests/verify-minimize-dialog.js");
 runDialogTest("tests/verify-incoherent-dialog.js");
