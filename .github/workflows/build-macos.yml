@@ -84,6 +84,12 @@ jobs:
             exit 1
           fi
 
+      - name: Set up R for packaged verification
+        uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2
+        with:
+          r-version: '4.6.1'
+          use-public-rspm: false
+
       - name: Build signed macOS Intel artifact
         working-directory: product
         run: npm run build -- --macos-intel --sign
@@ -95,6 +101,10 @@ jobs:
           app_path="product/build/output/mac/DialogQCA.app"
           codesign --verify --deep --strict --verbose=2 "$app_path"
           codesign --display --verbose=2 "$app_path"
+
+      - name: Install native R test dependencies
+        working-directory: product
+        run: Rscript scripts/install-native-test-packages.R
 
       - name: Verify packaged Script Editor and Live Script
         working-directory: DialogForge
