@@ -20,3 +20,13 @@ missing <- packages[!vapply(packages, requireNamespace, logical(1), quietly = TR
 if (length(missing)) {
     stop("Native acceptance dependencies are missing: ", paste(missing, collapse = ", "))
 }
+
+# Use the same R installation for a packaged Windows session and its tests.
+github_env <- Sys.getenv("GITHUB_ENV")
+if (.Platform$OS.type == "windows" && nzchar(github_env)) {
+    r_binary <- normalizePath(file.path(R.home("bin"), "Rterm.exe"),
+        winslash = "/", mustWork = TRUE)
+    cat("DIALOGFORGE_R_BINARY=", r_binary, "\n", sep = "",
+        file = github_env, append = TRUE)
+    message("Packaged verification will use ", r_binary)
+}
